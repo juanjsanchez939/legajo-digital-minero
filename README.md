@@ -4,8 +4,9 @@ Billetera digital de acreditación minera para trabajadores de San Juan, Argenti
 Centraliza certificados, controla vencimientos y permite verificar la aptitud con
 un código QR dinámico, incluso sin señal en alta montaña.
 
-> **Estado:** Día 3 de 15 — autenticación completa (registro, login con bloqueo,
-> JWT + refresh rotativo, logout y recuperación de contraseña).
+> **Estado:** Día 4 de 15 — Parte 2 completada: gestión documental (carga,
+> reemplazo y borrado), semáforo de aptitud y verificación pública en garita por
+> QR y DNI.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
 
@@ -88,6 +89,23 @@ dotnet run --project LegajoMinero.Api
 El administrador sembrado en desarrollo es `rrhh@legajominero.com.ar` con la
 contraseña definida en `Seed:AdminPassword` (por defecto `LegajoMinero2026!`).
 En desarrollo el correo de recuperación se escribe en el log de la API.
+
+### Endpoints de documentos, dashboard y verificación
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/tipos-documento` | Catálogo de tipos de documento activos |
+| `POST` | `/api/documentos/cargar` | Carga multipart (JPG/PNG/PDF ≤ 5 MB) |
+| `PUT` | `/api/documentos/{id}` | Reemplaza archivo y/o fecha de vencimiento |
+| `DELETE` | `/api/documentos/{id}` | Borra documentos no obligatorios |
+| `GET` | `/api/documentos/{id}/archivo` | Descarga autenticada (dueño o RRHH) |
+| `GET` | `/api/usuarios/mi-dashboard` | Semáforo, contadores y faltantes |
+| `GET` | `/api/qr/mi-codigo` | Token QR y URL pública de verificación |
+| `GET` | `/api/verificacion/qr/{qrToken}` | Verificación pública (30 req/min por IP) |
+| `GET` | `/api/verificacion/dni/{dni}` | Verificación pública por DNI (30 req/min por IP) |
+
+Los archivos se guardan bajo `Storage:DocumentsPath` (en desarrollo
+`./storage/documentos`) y nunca se sirven como estáticos públicos.
 
 ### 3. Frontend
 

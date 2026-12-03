@@ -1,0 +1,127 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using LegajoMinero.Api.Application.DTOs;
+using LegajoMinero.Api.Domain.Entities;
+using LegajoMinero.Api.Domain.Enums;
+using LegajoMinero.Api.Infrastructure.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LegajoMinero.Tests;
+
+public static class TestHelpers
+{
+    public const string AdminEmail = "admin-test@legajo.test";
+    public const string AdminPassword = "AdminTest123!";
+
+    public static async Task<AuthResponse> RegistrarAsync(
+        this HttpClient client,
+        string? email = null,
+        string? dni = null)
+    {
+        var request = new RegisterRequest
+        {
+            NombreCompleto = "Trabajador Test",
+            Dni = dni ?? Random.Shared.Next(10_000_000, 99_999_999).ToString(),
+            Email = email ?? $"worker-{Guid.NewGuid():N}@test.com",
+            Telefono = "2641234567",
+            Especialidad = "Operador",
+            Contrasena = "ClaveSegura123",
+            AceptaConsentimientoDatos = true
+        };
+
+        var response = await client.PostAsJsonAsync("/api/auth/registrar", request);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
+    }
+
+    public static async Task<HttpClient> CreateWorkerClientAsync(this ApiFactory factory)
+    {
+        var (client, auth) = await factory.CreateWorkerWithAuthAsync();
+        factory.LastWorkerAuth = auth;
+        return client;
+    }
+
+    public static async Task<(HttpClient Client, AuthResponse Auth)> CreateWorkerWithAuthAsync(
+        this ApiFactory factory)
+    {
+        var client = factory.CreateClient();
+        var auth = await client.RegistrarAsync();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", auth.AccessToken);
+        factory.LastWorkerAuth = auth;
+        return (client, auth);
+    }
+
+    public static async Task<HttpClient> CreateAdminClientAsync(this ApiFactory factory)
+    {
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
+
+            if (!db.Usuarios.Any(u => u.Email == AdminEmail))
+            {
+                var admin = new Usuario
+                {
+                    NombreCompleto = "Admin Test",
+                    Dni = "00000099",
+                    Email = AdminEmail,
+                    Telefono = "2640000000",
+                    Especialidad = "RRHH",
+                    Rol = RolUsuario.ADMINISTRADOR,
+                    QrToken = Guid.NewGuid(),
+                    FechaRegistro = DateTime.UtcNow,
+                    ConsentimientoDatosFecha = DateTime.UtcNow,
+                    Activo = true
+                };
+
+                admin.ContrasenaHash = hasher.HashPassword(admin, AdminPassword);
+                db.Usuarios.Add(admin);
+                db.SaveChanges();
+            }
+        }
+
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+        {
+            Email = AdminEmail,
+            Contrasena = AdminPassword
+        });
+        login.EnsureSuccessStatusCode();
+
+        var auth = (await login.Content.ReadFromJsonAsync<AuthResponse>())!;
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", auth.AccessToken);
+        return client;
+    }
+
+    public static TipoDocumento SeedTipo(
+        this ApiFactory factory,
+        string nombre,
+        bool obligatorio = false,
+        int diasAviso = 15,
+        bool activo = true)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var tipo = new TipoDocumento
+        {
+            Nombre = nombre,
+            Obligatorio = obligatorio,
+            DiasAviso = diasAviso,
+            Activo = activo
+        };
+
+        db.TiposDocumento.Add(tipo);
+        db.SaveChanges();
+        return tipo;
+    }
+
+    public static AppDbContext GetDbContext(this ApiFactory factory)
+    {
+        var scope = factory.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    }
+}

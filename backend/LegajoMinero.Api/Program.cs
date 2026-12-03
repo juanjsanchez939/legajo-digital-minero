@@ -7,7 +7,9 @@ using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Infrastructure.Data;
 using LegajoMinero.Api.Infrastructure.Email;
 using LegajoMinero.Api.Infrastructure.Security;
+using LegajoMinero.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -25,6 +27,8 @@ builder.Services.AddControllers()
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.Configure<FormOptions>(options =>
+    options.MultipartBodyLengthLimit = 5_500_000);
 
 builder.Services.AddSingleton<AesEncryptionService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -52,8 +56,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<TipoDocumentoService>();
+builder.Services.AddScoped<DocumentoService>();
+builder.Services.AddScoped<UsuarioService>();
+builder.Services.AddScoped<QRService>();
+builder.Services.AddScoped<VerificacionService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<IEmailService, LogEmailService>();
+builder.Services.AddSingleton<IAlmacenamientoService, AlmacenamientoService>();
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
@@ -92,6 +102,16 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("verificacion", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

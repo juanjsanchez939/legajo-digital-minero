@@ -1,3 +1,4 @@
+using LegajoMinero.Api.Application.DTOs;
 using LegajoMinero.Api.Application.Interfaces;
 using LegajoMinero.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -29,6 +30,13 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"legajo_tests_{Guid.NewGuid():N}";
 
+    private readonly string _storagePath =
+        Path.Combine(Path.GetTempPath(), "legajo-tests-storage", Guid.NewGuid().ToString("N"));
+
+    public string StoragePath => _storagePath;
+
+    public AuthResponse? LastWorkerAuth { get; internal set; }
+
     public TestEmailService EmailService { get; } = new();
 
     private string ConnectionString =>
@@ -45,6 +53,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting(
             "Security:EncryptionKey",
             "kwcgSWJPzLsBJYTQWFFb2deh+sQ0BMHxc3gzNBRZM2Q=");
+        builder.UseSetting("Storage:DocumentsPath", _storagePath);
 
         builder.ConfigureServices(services =>
         {
@@ -77,6 +86,18 @@ public class ApiFactory : WebApplicationFactory<Program>
             catch
             {
                 // Si la base ya no existe, no hay nada que limpiar.
+            }
+
+            try
+            {
+                if (Directory.Exists(_storagePath))
+                {
+                    Directory.Delete(_storagePath, recursive: true);
+                }
+            }
+            catch
+            {
+                // Limpieza best-effort de archivos de test.
             }
         }
 
