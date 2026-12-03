@@ -90,4 +90,28 @@ public sealed class DocumentosController : ControllerBase
             ? NoContent()
             : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
     }
+
+    [HttpGet("{id:int}/archivo")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Descargar(int id, CancellationToken cancellationToken)
+    {
+        var idUsuario = CurrentUserId;
+        if (idUsuario is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.AbrirArchivoAsync(
+            idUsuario.Value,
+            EsAdmin,
+            id,
+            cancellationToken);
+
+        if (result.Data is null)
+        {
+            return Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+        }
+
+        return File(result.Data.Stream, result.Data.ContentType, result.Data.NombreArchivo);
+    }
 }

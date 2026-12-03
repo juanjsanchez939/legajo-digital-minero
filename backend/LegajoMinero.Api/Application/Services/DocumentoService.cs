@@ -280,8 +280,57 @@ public sealed class DocumentoService
         return new OperationResult(204);
     }
 
-    private void EliminarSiExiste(ArchivoGuardado? archivo)
+    public async Task<ArchivoResult> AbrirArchivoAsync(
+        int idUsuario,
+        bool esAdmin,
+        int idDocumento,
+        CancellationToken cancellationToken = default)
     {
+        var documento = await _db.Documentos.FirstOrDefaultAsync(
+            d => d.IdDocumento == idDocumento,
+            cancellationToken);
+
+        if (documento is null)
+        {
+            return new ArchivoResult(
+                null,
+                404,
+                "Documento no encontrado",
+                "El documento no existe.");
+        }
+
+        if (!esAdmin && documento.IdUsuario != idUsuario)
+        {
+            return new ArchivoResult(
+                null,
+                403,
+                "Acceso denegado",
+                "No tenés permiso para ver este archivo.");
+        }
+
+        var stream = await _almacenamiento.AbrirAsync(documento.RutaArchivo, cancellationToken);
+        if (stream is null)
+        {
+            return new ArchivoResult(
+                null,
+                404,
+                "Archivo no disponible",
+                "El archivo no está disponible en el almacenamiento.");
+        }
+
+        var extension = Path.GetExtension(documento.RutaArchivo);
+        var contentType = FileSignatureValidator.ExtensionesPermitidas.TryGetValue(
+            extension,
+            out var mime)
+            ? mime
+            : "application/octet-stream";
+
+        return new ArchivoResult(
+            new ArchivoDescarga(stream, contentType, documento.NombreArchivo),
+            200);
+    }
+
+    private void EliminarSiExiste(ArchivoGuardado? archivo)    {
         if (archivo is not null)
         {
             _almacenamiento.Eliminar(archivo.RutaRelativa);

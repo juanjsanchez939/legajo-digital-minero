@@ -64,3 +64,14 @@ public sealed record DocumentoResult(
     public static DocumentoResult Fail(int statusCode, string error, string? title = null) =>
         new(null, statusCode, title, error);
 }
+
+public sealed record ArchivoDescarga(
+    Stream Stream,
+    string ContentType,
+    string NombreArchivo);
+
+public sealed record ArchivoResult(
+    ArchivoDescarga? Data,
+    int StatusCode,
+    string? Title = null,
+    string? Error = null);
