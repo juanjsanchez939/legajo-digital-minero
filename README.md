@@ -4,8 +4,9 @@ Billetera digital de acreditación minera para trabajadores de San Juan, Argenti
 Centraliza certificados, controla vencimientos y permite verificar la aptitud con
 un código QR dinámico, incluso sin señal en alta montaña.
 
-> **Estado:** Parte 2 completada — gestión documental (carga, reemplazo y borrado),
-> semáforo de aptitud y verificación pública en garita por QR y DNI.
+> **Estado:** Día 4 de 15 — Parte 2 completada: gestión documental (carga,
+> reemplazo y borrado), semáforo de aptitud y verificación pública en garita por
+> QR y DNI.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
 
