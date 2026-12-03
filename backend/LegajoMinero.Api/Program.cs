@@ -58,6 +58,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TipoDocumentoService>();
 builder.Services.AddScoped<DocumentoService>();
+builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<IEmailService, LogEmailService>();
 builder.Services.AddSingleton<IAlmacenamientoService, AlmacenamientoService>();

@@ -75,3 +75,16 @@ public sealed record ArchivoResult(
     int StatusCode,
     string? Title = null,
     string? Error = null);
+
+public sealed record DashboardResponse(
+    string Semaforo,
+    string? Motivo,
+    int Vigentes,
+    int Proximos,
+    int Vencidos,
+    int Pendientes,
+    int Observados,
+    int Faltantes,
+    IReadOnlyList<DocumentoResponse> Documentos,
+    IReadOnlyList<TipoDocumentoResponse> DocumentosFaltantes,
+    DateTime FechaSincronizacionUtc);
