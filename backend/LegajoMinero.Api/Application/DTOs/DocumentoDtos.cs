@@ -26,6 +26,18 @@ public sealed class CargarDocumentoRequest
     public IFormFile Archivo { get; set; } = null!;
 }
 
+public sealed class ReemplazarDocumentoRequest
+{
+    public IFormFile? Archivo { get; set; }
+
+    public bool? TieneVencimiento { get; set; }
+
+    public string? FechaVencimiento { get; set; }
+
+    [StringLength(500)]
+    public string? Descripcion { get; set; }
+}
+
 public sealed record DocumentoResponse(
     int IdDocumento,
     int IdTipoDocumento,

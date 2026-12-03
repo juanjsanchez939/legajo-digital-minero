@@ -131,6 +131,163 @@ public sealed class DocumentoService
         return DocumentoResult.Ok(Map(documento, hoy), 201);
     }
 
+    public async Task<DocumentoResult> ReemplazarAsync(
+        int idUsuario,
+        int idDocumento,
+        int idActor,
+        bool actorEsAdmin,
+        ReemplazarDocumentoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var hoy = ZonaHoraria.Hoy();
+
+        var documento = await _db.Documentos
+            .Include(d => d.TipoDocumento)
+            .FirstOrDefaultAsync(
+                d => d.IdDocumento == idDocumento && d.IdUsuario == idUsuario,
+                cancellationToken);
+
+        if (documento is null)
+        {
+            return DocumentoResult.Fail(404, "El documento no existe.", "Documento no encontrado");
+        }
+
+        var rutaVieja = documento.RutaArchivo;
+        ArchivoGuardado? archivoNuevo = null;
+
+        if (request.Archivo is not null)
+        {
+            try
+            {
+                archivoNuevo = await _almacenamiento.GuardarAsync(
+                    idUsuario,
+                    documento.IdTipoDocumento,
+                    request.Archivo,
+                    cancellationToken);
+            }
+            catch (ArchivoInvalidoException ex)
+            {
+                return DocumentoResult.Fail(400, ex.Message, "Archivo inválido");
+            }
+
+            documento.NombreArchivo = archivoNuevo.NombreOriginal;
+            documento.RutaArchivo = archivoNuevo.RutaRelativa;
+        }
+
+        if (request.TieneVencimiento.HasValue || request.FechaVencimiento is not null)
+        {
+            var tieneVencimiento = request.TieneVencimiento ?? documento.TieneVencimiento;
+
+            if (tieneVencimiento && request.FechaVencimiento is null && documento.FechaVencimiento is not null)
+            {
+                documento.TieneVencimiento = true;
+            }
+            else
+            {
+                var (fechaOk, fecha, errorFecha) = ParsearFecha(
+                    hoy,
+                    tieneVencimiento,
+                    request.FechaVencimiento);
+
+                if (!fechaOk)
+                {
+                    EliminarSiExiste(archivoNuevo);
+                    return DocumentoResult.Fail(400, errorFecha!, "Fecha inválida");
+                }
+
+                documento.TieneVencimiento = tieneVencimiento;
+                documento.FechaVencimiento = fecha;
+            }
+        }
+
+        if (documento.TieneVencimiento && documento.FechaVencimiento is null)
+        {
+            EliminarSiExiste(archivoNuevo);
+            return DocumentoResult.Fail(400, "La fecha de vencimiento es obligatoria.", "Fecha inválida");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Descripcion))
+        {
+            documento.Descripcion = request.Descripcion.Trim();
+        }
+
+        documento.SubidoPorId = idActor;
+        documento.EstadoRevision = actorEsAdmin
+            ? EstadoRevision.VALIDADO
+            : EstadoRevision.PENDIENTE;
+        documento.ObservacionRrhh = null;
+        documento.FechaActualizacion = DateTime.UtcNow;
+        documento.Estado = SemaforoCalculator.CalcularEstadoDocumento(
+            hoy,
+            documento.TieneVencimiento,
+            documento.FechaVencimiento,
+            documento.TipoDocumento.DiasAviso);
+
+        await _db.Alertas
+            .Where(a => a.IdDocumento == idDocumento)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            EliminarSiExiste(archivoNuevo);
+            return DocumentoResult.Fail(
+                500,
+                "No se pudo actualizar el documento.",
+                "Error de actualización");
+        }
+
+        if (archivoNuevo is not null && !string.Equals(rutaVieja, archivoNuevo.RutaRelativa))
+        {
+            _almacenamiento.Eliminar(rutaVieja);
+        }
+
+        return DocumentoResult.Ok(Map(documento, hoy));
+    }
+
+    public async Task<OperationResult> EliminarAsync(
+        int idUsuario,
+        int idDocumento,
+        CancellationToken cancellationToken = default)
+    {
+        var documento = await _db.Documentos
+            .Include(d => d.TipoDocumento)
+            .FirstOrDefaultAsync(
+                d => d.IdDocumento == idDocumento && d.IdUsuario == idUsuario,
+                cancellationToken);
+
+        if (documento is null)
+        {
+            return new OperationResult(404, "Documento no encontrado", "El documento no existe.");
+        }
+
+        if (documento.TipoDocumento.Obligatorio)
+        {
+            return new OperationResult(
+                403,
+                "Documento obligatorio",
+                "No se puede eliminar un documento obligatorio. Podés reemplazarlo.");
+        }
+
+        var ruta = documento.RutaArchivo;
+        _db.Documentos.Remove(documento);
+        await _db.SaveChangesAsync(cancellationToken);
+        _almacenamiento.Eliminar(ruta);
+
+        return new OperationResult(204);
+    }
+
+    private void EliminarSiExiste(ArchivoGuardado? archivo)
+    {
+        if (archivo is not null)
+        {
+            _almacenamiento.Eliminar(archivo.RutaRelativa);
+        }
+    }
+
     internal static DocumentoResponse Map(Documento documento, DateOnly hoy)
     {
         var estado = SemaforoCalculator.CalcularEstadoDocumento(

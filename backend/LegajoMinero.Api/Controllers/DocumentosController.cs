@@ -46,4 +46,48 @@ public sealed class DocumentosController : ControllerBase
             ? StatusCode(result.StatusCode, result.Data)
             : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
     }
+
+    [HttpPut("{id:int}")]
+    [RequestSizeLimit(5_500_000)]
+    [ProducesResponseType(typeof(DocumentoResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Reemplazar(
+        int id,
+        [FromForm] ReemplazarDocumentoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var idUsuario = CurrentUserId;
+        if (idUsuario is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.ReemplazarAsync(
+            idUsuario.Value,
+            id,
+            idUsuario.Value,
+            EsAdmin,
+            request,
+            cancellationToken);
+
+        return result.Data is not null
+            ? Ok(result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken cancellationToken)
+    {
+        var idUsuario = CurrentUserId;
+        if (idUsuario is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.EliminarAsync(idUsuario.Value, id, cancellationToken);
+
+        return result.StatusCode == StatusCodes.Status204NoContent
+            ? NoContent()
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
 }
