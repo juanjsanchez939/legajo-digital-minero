@@ -9,6 +9,7 @@ using LegajoMinero.Api.Infrastructure.Email;
 using LegajoMinero.Api.Infrastructure.Security;
 using LegajoMinero.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,6 +27,8 @@ builder.Services.AddControllers()
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.Configure<FormOptions>(options =>
+    options.MultipartBodyLengthLimit = 5_500_000);
 
 builder.Services.AddSingleton<AesEncryptionService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -54,6 +57,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TipoDocumentoService>();
+builder.Services.AddScoped<DocumentoService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<IEmailService, LogEmailService>();
 builder.Services.AddSingleton<IAlmacenamientoService, AlmacenamientoService>();
