@@ -33,7 +33,9 @@ public sealed class VerificacionController : ControllerBase
     [ProducesResponseType(typeof(VerificacionResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> PorDni(string dni, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(dni))
+        if (string.IsNullOrWhiteSpace(dni)
+            || dni.Length is < 7 or > 8
+            || !dni.All(char.IsDigit))
         {
             return BadRequest();
         }

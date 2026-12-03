@@ -91,4 +91,52 @@ public class DocumentoCargaFlowTests
         var doc = await response.Content.ReadFromJsonAsync<DocumentoResponse>();
         Assert.Equal("VALIDADO", doc!.EstadoRevision);
     }
+
+    private static byte[] PdfDeTamano(int bytes)
+    {
+        var data = new byte[bytes];
+        "%PDF-1.7"u8.ToArray().CopyTo(data, 0);
+        return data;
+    }
+
+    [Fact]
+    public async Task Exactamente5MB_Devuelve201()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true);
+        using var client = await factory.CreateWorkerClientAsync();
+
+        var response = await client.PostAsync("/api/documentos/cargar",
+            Form(tipo.IdTipoDocumento, "2027-01-01", PdfDeTamano(5 * 1024 * 1024), "exacto.pdf", "application/pdf"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnByteSobre5MB_Devuelve400()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true);
+        using var client = await factory.CreateWorkerClientAsync();
+
+        var response = await client.PostAsync("/api/documentos/cargar",
+            Form(tipo.IdTipoDocumento, "2027-01-01", PdfDeTamano(5 * 1024 * 1024 + 1), "grande.pdf", "application/pdf"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SeisMB_Devuelve413()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true);
+        using var client = await factory.CreateWorkerClientAsync();
+
+        var response = await client.PostAsync("/api/documentos/cargar",
+            Form(tipo.IdTipoDocumento, "2027-01-01", PdfDeTamano(6 * 1024 * 1024), "enorme.pdf", "application/pdf"));
+
+        Assert.True(
+            response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge,
+            $"Se esperaba rechazo por tamaño, se obtuvo {(int)response.StatusCode}.");
+    }
 }

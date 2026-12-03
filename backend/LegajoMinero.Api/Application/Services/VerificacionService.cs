@@ -32,7 +32,7 @@ public sealed class VerificacionService
         string? ip,
         CancellationToken cancellationToken = default) =>
         VerificarAsync(
-            u => u.Dni == dni.Trim(),
+            u => u.Dni == dni,
             MetodoVerificacion.DNI,
             ip,
             cancellationToken);

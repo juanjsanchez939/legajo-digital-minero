@@ -33,6 +33,20 @@ public class AlmacenamientoServiceTests : IDisposable
         Assert.True(System.IO.File.Exists(_service.RutaAbsoluta(guardado.RutaRelativa)));
         Assert.Equal("application/pdf", guardado.ContentType);
         Assert.StartsWith("7_3_", guardado.RutaRelativa);
+        Assert.Empty(Directory.GetFiles(_root, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task Guardar_Exactamente5MB_Pasa()
+    {
+        var bytes = new byte[5 * 1024 * 1024];
+        "%PDF-"u8.ToArray().CopyTo(bytes, 0);
+
+        var guardado = await _service.GuardarAsync(2, 2, File(bytes, "exacto.pdf", "application/pdf"));
+
+        Assert.Equal(bytes.Length, guardado.TamanoBytes);
+        Assert.True(System.IO.File.Exists(_service.RutaAbsoluta(guardado.RutaRelativa)));
+        Assert.Empty(Directory.GetFiles(_root, "*.tmp"));
     }
 
     [Fact]

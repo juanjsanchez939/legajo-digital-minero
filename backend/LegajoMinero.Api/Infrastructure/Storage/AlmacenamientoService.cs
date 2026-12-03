@@ -48,15 +48,27 @@ public sealed class AlmacenamientoService : IAlmacenamientoService
         var rutaAbsoluta = RutaAbsoluta(nombreRelativo);
 
         Directory.CreateDirectory(_root);
-        await using (var destino = new FileStream(
-            rutaAbsoluta,
-            FileMode.CreateNew,
-            FileAccess.Write,
-            FileShare.None,
-            4096,
-            useAsync: true))
+        var rutaTemporal = rutaAbsoluta + ".tmp";
+
+        try
         {
-            await destino.WriteAsync(bytes, ct);
+            await using (var destino = new FileStream(
+                rutaTemporal,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                4096,
+                useAsync: true))
+            {
+                await destino.WriteAsync(bytes, ct);
+            }
+
+            File.Move(rutaTemporal, rutaAbsoluta);
+        }
+        catch
+        {
+            TryDelete(rutaTemporal);
+            throw;
         }
 
         return new ArchivoGuardado(archivo.FileName, nombreRelativo, mime, bytes.Length);
@@ -77,9 +89,24 @@ public sealed class AlmacenamientoService : IAlmacenamientoService
                 File.Delete(ruta);
             }
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(ex, "No se pudo eliminar el archivo {Ruta}", rutaRelativa);
+        }
+    }
+
+    private void TryDelete(string ruta)
+    {
+        try
+        {
+            if (File.Exists(ruta))
+            {
+                File.Delete(ruta);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "No se pudo limpiar el archivo {Ruta}", ruta);
         }
     }
 

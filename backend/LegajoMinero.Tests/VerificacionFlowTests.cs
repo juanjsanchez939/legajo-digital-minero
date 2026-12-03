@@ -79,4 +79,31 @@ public class VerificacionFlowTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, last);
     }
+
+    [Theory]
+    [InlineData("%2012345678%20")]
+    [InlineData("12.345.678")]
+    [InlineData("12%20345%20678")]
+    [InlineData("abc")]
+    public async Task DniConFormatoInvalido_Devuelve400_SinAuditar(string dni)
+    {
+        using var factory = new ApiFactory();
+        using var anon = factory.CreateClient();
+
+        var response = await anon.GetAsync($"/api/verificacion/dni/{dni}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(factory.GetDbContext().Verificaciones.Any());
+    }
+
+    [Fact]
+    public async Task DniValidoInexistente_Devuelve404_SinAuditar()
+    {
+        using var factory = new ApiFactory();
+        using var anon = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await anon.GetAsync("/api/verificacion/dni/00000000")).StatusCode);
+        Assert.False(factory.GetDbContext().Verificaciones.Any());
+    }
 }

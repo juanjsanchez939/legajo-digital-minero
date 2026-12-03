@@ -121,6 +121,20 @@ public sealed class DocumentoService
                 "Ya existe un documento de este tipo para el trabajador.",
                 "Documento duplicado");
         }
+        catch (OperationCanceledException)
+        {
+            _almacenamiento.Eliminar(archivo.RutaRelativa);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _almacenamiento.Eliminar(archivo.RutaRelativa);
+            _logger.LogError(ex, "No se pudo guardar el documento del usuario {IdUsuario}", idUsuario);
+            return DocumentoResult.Fail(
+                500,
+                "No se pudo guardar el documento.",
+                "Error de almacenamiento");
+        }
 
         documento.TipoDocumento = tipo;
         _logger.LogInformation(
@@ -211,11 +225,17 @@ public sealed class DocumentoService
             documento.Descripcion = request.Descripcion.Trim();
         }
 
-        documento.SubidoPorId = idActor;
-        documento.EstadoRevision = actorEsAdmin
-            ? EstadoRevision.VALIDADO
-            : EstadoRevision.PENDIENTE;
-        documento.ObservacionRrhh = null;
+        var archivoNuevoGuardado = archivoNuevo is not null;
+
+        if (archivoNuevoGuardado)
+        {
+            documento.SubidoPorId = idActor;
+            documento.EstadoRevision = actorEsAdmin
+                ? EstadoRevision.VALIDADO
+                : EstadoRevision.PENDIENTE;
+            documento.ObservacionRrhh = null;
+        }
+
         documento.FechaActualizacion = DateTime.UtcNow;
         documento.Estado = SemaforoCalculator.CalcularEstadoDocumento(
             hoy,
@@ -223,17 +243,26 @@ public sealed class DocumentoService
             documento.FechaVencimiento,
             documento.TipoDocumento.DiasAviso);
 
-        await _db.Alertas
-            .Where(a => a.IdDocumento == idDocumento)
-            .ExecuteDeleteAsync(cancellationToken);
+        if (archivoNuevoGuardado)
+        {
+            await _db.Alertas
+                .Where(a => a.IdDocumento == idDocumento)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
 
         try
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (OperationCanceledException)
         {
             EliminarSiExiste(archivoNuevo);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            EliminarSiExiste(archivoNuevo);
+            _logger.LogError(ex, "No se pudo actualizar el documento {IdDocumento}", idDocumento);
             return DocumentoResult.Fail(
                 500,
                 "No se pudo actualizar el documento.",
