@@ -53,6 +53,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<TipoDocumentoService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<IEmailService, LogEmailService>();
 builder.Services.AddSingleton<IAlmacenamientoService, AlmacenamientoService>();
