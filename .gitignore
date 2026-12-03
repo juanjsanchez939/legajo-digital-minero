@@ -37,7 +37,9 @@ yarn-error.log*
 # ==========================
 # Base de datos y archivos
 # ==========================
-storage/
+# Archivos subidos y backups en runtime (no el codigo fuente)
+/backend/LegajoMinero.Api/storage/
+/storage/
 *.dump
 *.backup
 *.zip

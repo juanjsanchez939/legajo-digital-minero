@@ -7,6 +7,7 @@ using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Infrastructure.Data;
 using LegajoMinero.Api.Infrastructure.Email;
 using LegajoMinero.Api.Infrastructure.Security;
+using LegajoMinero.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -54,6 +55,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<IEmailService, LogEmailService>();
+builder.Services.AddSingleton<IAlmacenamientoService, AlmacenamientoService>();
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
