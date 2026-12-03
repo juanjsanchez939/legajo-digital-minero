@@ -33,7 +33,7 @@
 
 ---
 
-## Tarea 1: Zona horaria y motor del semáforo
+### Task 1: Zona horaria y motor del semáforo
 
 **Files:**
 - Create: `backend/LegajoMinero.Api/Domain/Services/ZonaHoraria.cs`
@@ -195,7 +195,7 @@ git commit -m "feat: motor de semaforo y zona horaria San Juan"
 
 ---
 
-## Tarea 2: Validación de firma de archivos y almacenamiento en disco
+### Task 2: Validación de firma de archivos y almacenamiento en disco
 
 **Files:**
 - Create: `backend/LegajoMinero.Api/Infrastructure/Storage/FileSignatureValidator.cs`
@@ -328,7 +328,7 @@ git commit -m "feat: almacenamiento seguro de archivos con validacion de firma"
 
 ---
 
-## Tarea 3: Harness de tests, DTOs base y catálogo de tipos de documento
+### Task 3: Harness de tests, DTOs base y catálogo de tipos de documento
 
 **Files:**
 - Create: `backend/LegajoMinero.Tests/TestHelpers.cs`
@@ -415,7 +415,7 @@ git commit -m "feat: catalogo de tipos de documento y harness de tests"
 
 ---
 
-## Tarea 4: Carga de documentos del trabajador
+### Task 4: Carga de documentos del trabajador
 
 **Files:**
 - Modify: `backend/LegajoMinero.Api/Application/DTOs/DocumentoDtos.cs`
@@ -562,7 +562,7 @@ git commit -m "feat: carga de documentos con validacion y revision pendiente"
 
 ---
 
-## Tarea 5: Reemplazo y eliminación de documentos
+### Task 5: Reemplazo y eliminación de documentos
 
 **Files:**
 - Modify: `backend/LegajoMinero.Api/Application/DTOs/DocumentoDtos.cs`
@@ -689,7 +689,7 @@ git commit -m "feat: reemplazo y eliminacion segura de documentos"
 
 ---
 
-## Tarea 6: Descarga autenticada del archivo
+### Task 6: Descarga autenticada del archivo
 
 **Files:**
 - Modify: `backend/LegajoMinero.Api/Application/Services/DocumentoService.cs`
@@ -790,7 +790,7 @@ git commit -m "feat: descarga autenticada de archivos"
 
 ---
 
-## Tarea 7: Dashboard del trabajador con semáforo
+### Task 7: Dashboard del trabajador con semáforo
 
 **Files:**
 - Modify: `backend/LegajoMinero.Api/Application/DTOs/DocumentoDtos.cs`
@@ -918,7 +918,7 @@ git commit -m "feat: dashboard del trabajador con semaforo de aptitud"
 
 ---
 
-## Tarea 8: Código QR propio
+### Task 8: Código QR propio
 
 **Files:**
 - Create: `backend/LegajoMinero.Api/Application/DTOs/VerificacionDtos.cs`
@@ -982,7 +982,7 @@ git commit -m "feat: generacion del codigo QR del trabajador"
 
 ---
 
-## Tarea 9: Verificación pública por QR y DNI con auditoría
+### Task 9: Verificación pública por QR y DNI con auditoría
 
 **Files:**
 - Modify: `backend/LegajoMinero.Api/Application/DTOs/VerificacionDtos.cs`
@@ -1112,7 +1112,7 @@ git commit -m "feat: verificacion publica por QR y DNI con auditoria y rate limi
 
 ---
 
-## Tarea 10: Cierre de Parte 2 (suite completa y documentación)
+### Task 10: Cierre de Parte 2 (suite completa y documentación)
 
 **Files:**
 - Modify: `README.md` (estado y tabla de endpoints de documentos/verificación)
