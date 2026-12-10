@@ -24,34 +24,101 @@ public sealed class PadronService
         var page = Math.Max(1, query.Page);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
-        var (todos, filtrados) = await CalcularPadronAsync(query, cancellationToken);
+        var queryBase = _db.Usuarios
+            .AsNoTracking()
+            .Where(u => u.Rol == RolUsuario.TRABAJADOR);
 
-        var items = filtrados
+        if (query.Activo is { } activo)
+        {
+            queryBase = queryBase.Where(u => u.Activo == activo);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Busqueda))
+        {
+            var busqueda = query.Busqueda.Trim();
+            queryBase = queryBase.Where(u =>
+                u.NombreCompleto.Contains(busqueda) ||
+                u.Dni.Contains(busqueda));
+        }
+
+        var totalItems = await queryBase.CountAsync(cancellationToken);
+
+        var usuariosPaginados = await queryBase
+            .OrderBy(u => u.NombreCompleto)
+            .ThenBy(u => u.IdUsuario)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(Map)
+            .Include(u => u.Documentos)
+                .ThenInclude(d => d.TipoDocumento)
+            .ToListAsync(cancellationToken);
+
+        var tipos = await _db.TiposDocumento
+            .AsNoTracking()
+            .Where(t => t.Activo)
+            .ToListAsync(cancellationToken);
+
+        var hoy = ZonaHoraria.Hoy();
+        var items = usuariosPaginados
+            .Select(u => CalcularYMappear(u, tipos, hoy))
             .ToList();
 
-        var metricas = new PadronMetricasResponse(
-            todos.Count,
-            todos.Count(x => x.Semaforo == EstadoVerificado.VERDE),
-            todos.Count(x => x.Semaforo == EstadoVerificado.AMARILLO),
-            todos.Count(x => x.Semaforo == EstadoVerificado.ROJO),
-            todos.Count(x => !x.Usuario.Activo));
+        if (query.EstadoSemaforo is { } estadoSemaforo)
+        {
+            items = items.Where(x => x.Semaforo == estadoSemaforo.ToString()).ToList();
+        }
 
-        return new PadronResponse(items, page, pageSize, filtrados.Count, metricas);
+        var metricas = await CalcularMetricasAsync(cancellationToken);
+
+        return new PadronResponse(items, page, pageSize, totalItems, metricas);
     }
 
     public async Task<CsvFileResponse> ExportarCsvAsync(
         PadronQuery query,
         CancellationToken cancellationToken = default)
     {
-        var (_, filtrados) = await CalcularPadronAsync(query, cancellationToken);
+        var queryBase = _db.Usuarios
+            .AsNoTracking()
+            .Where(u => u.Rol == RolUsuario.TRABAJADOR);
+
+        if (query.Activo is { } activo)
+        {
+            queryBase = queryBase.Where(u => u.Activo == activo);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Busqueda))
+        {
+            var busqueda = query.Busqueda.Trim();
+            queryBase = queryBase.Where(u =>
+                u.NombreCompleto.Contains(busqueda) ||
+                u.Dni.Contains(busqueda));
+        }
+
+        var usuarios = await queryBase
+            .OrderBy(u => u.NombreCompleto)
+            .ThenBy(u => u.IdUsuario)
+            .Include(u => u.Documentos)
+                .ThenInclude(d => d.TipoDocumento)
+            .ToListAsync(cancellationToken);
+
+        var tipos = await _db.TiposDocumento
+            .AsNoTracking()
+            .Where(t => t.Activo)
+            .ToListAsync(cancellationToken);
+
+        var hoy = ZonaHoraria.Hoy();
+        var calculados = usuarios
+            .Select(u => Calcular(u, tipos, hoy))
+            .ToList();
+
+        if (query.EstadoSemaforo is { } estadoSemaforo)
+        {
+            calculados = calculados.Where(x => x.Semaforo == estadoSemaforo).ToList();
+        }
 
         var sb = new StringBuilder();
         sb.AppendLine("DNI,Nombre Completo,Especialidad,Telefono,Email,Estado Laboral,Semaforo General,Vigentes,Próximos,Pendientes,Observados,Vencidos,Faltantes");
 
-        foreach (var item in filtrados)
+        foreach (var item in calculados)
         {
             sb.Append(Csv(item.Usuario.Dni)).Append(',')
               .Append(Csv(item.Usuario.NombreCompleto)).Append(',')
@@ -79,50 +146,39 @@ public sealed class PadronService
             $"padron_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
     }
 
-    private async Task<(List<TrabajadorCalculado> Todos, List<TrabajadorCalculado> Filtrados)>
-        CalcularPadronAsync(PadronQuery query, CancellationToken cancellationToken)
+    private async Task<PadronMetricasResponse> CalcularMetricasAsync(
+        CancellationToken cancellationToken)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var total = await _db.Usuarios
+            .AsNoTracking()
+            .CountAsync(u => u.Rol == RolUsuario.TRABAJADOR, cancellationToken);
+
+        var totalInactivos = await _db.Usuarios
+            .AsNoTracking()
+            .CountAsync(u => u.Rol == RolUsuario.TRABAJADOR && !u.Activo, cancellationToken);
+
         var tipos = await _db.TiposDocumento
             .AsNoTracking()
             .Where(t => t.Activo)
-            .OrderBy(t => t.Nombre)
             .ToListAsync(cancellationToken);
 
-        var trabajadores = await _db.Usuarios
+        var usuarios = await _db.Usuarios
             .AsNoTracking()
             .Where(u => u.Rol == RolUsuario.TRABAJADOR)
             .Include(u => u.Documentos)
-                .ThenInclude(d => d.TipoDocumento)
-            .OrderBy(u => u.NombreCompleto)
-            .ThenBy(u => u.IdUsuario)
             .ToListAsync(cancellationToken);
 
-        var calculados = trabajadores
-            .Select(u => Calcular(u, tipos, hoy))
+        var hoy = ZonaHoraria.Hoy();
+        var semaforos = usuarios
+            .Select(u => LegajoCalculator.Calcular(hoy, u.Activo, tipos, u.Documentos.ToList()).Semaforo)
             .ToList();
 
-        var filtrados = calculados.AsEnumerable();
-
-        if (query.Activo is { } activo)
-        {
-            filtrados = filtrados.Where(x => x.Usuario.Activo == activo);
-        }
-
-        if (query.EstadoSemaforo is { } estadoSemaforo)
-        {
-            filtrados = filtrados.Where(x => x.Semaforo == estadoSemaforo);
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.Busqueda))
-        {
-            var busqueda = query.Busqueda.Trim();
-            filtrados = filtrados.Where(x =>
-                x.Usuario.NombreCompleto.Contains(busqueda, StringComparison.OrdinalIgnoreCase)
-                || x.Usuario.Dni.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
-        }
-
-        return (calculados, filtrados.ToList());
+        return new PadronMetricasResponse(
+            total,
+            semaforos.Count(s => s == EstadoVerificado.VERDE),
+            semaforos.Count(s => s == EstadoVerificado.AMARILLO),
+            semaforos.Count(s => s == EstadoVerificado.ROJO),
+            totalInactivos);
     }
 
     private static TrabajadorCalculado Calcular(
@@ -150,6 +206,15 @@ public sealed class PadronService
             estado.Motivo,
             contadores,
             estado.DocumentosFaltantes);
+    }
+
+    private static TrabajadorPadronResponse CalcularYMappear(
+        Usuario usuario,
+        IReadOnlyCollection<TipoDocumento> tipos,
+        DateOnly hoy)
+    {
+        var calculado = Calcular(usuario, tipos, hoy);
+        return Map(calculado);
     }
 
     private static TrabajadorPadronResponse Map(TrabajadorCalculado calculado) =>
