@@ -69,7 +69,7 @@ public sealed class LegajoService
 
         var documentos = usuario.Documentos
             .OrderBy(d => d.TipoDocumento.Nombre)
-            .Select(d => DocumentoService.Map(d, hoy))
+            .Select(d => DocumentoMapper.Map(d, hoy))
             .ToList();
 
         var faltantes = estado.DocumentosFaltantes
@@ -189,7 +189,7 @@ public sealed class LegajoService
         await transaction.CommitAsync(cancellationToken);
 
         return AdminResult<DocumentoResponse>.Ok(
-            DocumentoService.Map(documento, ZonaHoraria.Hoy()));
+            DocumentoMapper.Map(documento, ZonaHoraria.Hoy()));
     }
 
     public async Task<OperationResult> NotificarTrabajadorAsync(

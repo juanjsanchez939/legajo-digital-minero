@@ -50,7 +50,7 @@ public sealed class UsuarioService
             documentos);
 
         var mapeados = estado.Documentos
-            .Select(d => DocumentoService.Map(d.Documento, hoy))
+            .Select(d => DocumentoMapper.Map(d.Documento, hoy))
             .ToList();
 
         var faltantes = estado.DocumentosFaltantes

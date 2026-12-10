@@ -77,6 +77,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<NotificacionService>();
 builder.Services.AddScoped<TipoDocumentoService>();
 builder.Services.AddScoped<DocumentoService>();
+builder.Services.AddScoped<DocumentoArchivoService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<QRService>();
 builder.Services.AddScoped<VerificacionService>();

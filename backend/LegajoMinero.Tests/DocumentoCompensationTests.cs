@@ -73,7 +73,6 @@ public class DocumentoCompensationTests
         return (new DocumentoService(
             db,
             storage,
-            new AuditoriaService(db),
             NullLogger<DocumentoService>.Instance), db);
     }
 

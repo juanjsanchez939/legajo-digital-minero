@@ -12,10 +12,14 @@ namespace LegajoMinero.Api.Controllers;
 public sealed class DocumentosController : ControllerBase
 {
     private readonly DocumentoService _service;
+    private readonly DocumentoArchivoService _archivo;
 
-    public DocumentosController(DocumentoService service)
+    public DocumentosController(
+        DocumentoService service,
+        DocumentoArchivoService archivo)
     {
         _service = service;
+        _archivo = archivo;
     }
 
     private int? CurrentUserId => User.GetUserId();
@@ -101,7 +105,7 @@ public sealed class DocumentosController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _service.AbrirArchivoAsync(
+        var result = await _archivo.AbrirArchivoAsync(
             idUsuario.Value,
             EsAdmin,
             idUsuario.Value,

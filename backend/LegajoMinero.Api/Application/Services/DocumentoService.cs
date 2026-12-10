@@ -1,4 +1,3 @@
-using System.Globalization;
 using LegajoMinero.Api.Application.DTOs;
 using LegajoMinero.Api.Application.Interfaces;
 using LegajoMinero.Api.Domain.Entities;
@@ -14,18 +13,15 @@ public sealed class DocumentoService
 {
     private readonly AppDbContext _db;
     private readonly IAlmacenamientoService _almacenamiento;
-    private readonly AuditoriaService _auditoria;
     private readonly ILogger<DocumentoService> _logger;
 
     public DocumentoService(
         AppDbContext db,
         IAlmacenamientoService almacenamiento,
-        AuditoriaService auditoria,
         ILogger<DocumentoService> logger)
     {
         _db = db;
         _almacenamiento = almacenamiento;
-        _auditoria = auditoria;
         _logger = logger;
     }
 
@@ -62,7 +58,7 @@ public sealed class DocumentoService
                 "Documento duplicado");
         }
 
-        var (fechaOk, fecha, errorFecha) = ParsearFecha(
+        var (fechaOk, fecha, errorFecha) = DocumentoFecha.Parsear(
             hoy,
             request.TieneVencimiento,
             request.FechaVencimiento);
@@ -145,7 +141,7 @@ public sealed class DocumentoService
             idUsuario,
             tipo.IdTipoDocumento);
 
-        return DocumentoResult.Ok(Map(documento, hoy), 201);
+        return DocumentoResult.Ok(DocumentoMapper.Map(documento, hoy), 201);
     }
 
     public async Task<DocumentoResult> ReemplazarAsync(
@@ -201,7 +197,7 @@ public sealed class DocumentoService
             }
             else
             {
-                var (fechaOk, fecha, errorFecha) = ParsearFecha(
+                var (fechaOk, fecha, errorFecha) = DocumentoFecha.Parsear(
                     hoy,
                     tieneVencimiento,
                     request.FechaVencimiento);
@@ -277,7 +273,7 @@ public sealed class DocumentoService
             _almacenamiento.Eliminar(rutaVieja);
         }
 
-        return DocumentoResult.Ok(Map(documento, hoy));
+        return DocumentoResult.Ok(DocumentoMapper.Map(documento, hoy));
     }
 
     public async Task<OperationResult> EliminarAsync(
@@ -312,124 +308,11 @@ public sealed class DocumentoService
         return new OperationResult(204);
     }
 
-    public async Task<ArchivoResult> AbrirArchivoAsync(
-        int idUsuario,
-        bool esAdmin,
-        int idActor,
-        int idDocumento,
-        string? ip,
-        CancellationToken cancellationToken = default)
+    private void EliminarSiExiste(ArchivoGuardado? archivo)
     {
-        var documento = await _db.Documentos.FirstOrDefaultAsync(
-            d => d.IdDocumento == idDocumento,
-            cancellationToken);
-
-        if (documento is null)
-        {
-            return new ArchivoResult(
-                null,
-                404,
-                "Documento no encontrado",
-                "El documento no existe.");
-        }
-
-        if (!esAdmin && documento.IdUsuario != idUsuario)
-        {
-            return new ArchivoResult(
-                null,
-                403,
-                "Acceso denegado",
-                "No tenés permiso para ver este archivo.");
-        }
-
-        if (esAdmin && documento.IdUsuario != idUsuario)
-        {
-            await _auditoria.RegistrarAccesoRrhhAsync(
-                documento.IdUsuario,
-                idActor,
-                idDocumento,
-                ip,
-                cancellationToken);
-        }
-
-        var stream = await _almacenamiento.AbrirAsync(documento.RutaArchivo, cancellationToken);
-        if (stream is null)
-        {
-            return new ArchivoResult(
-                null,
-                404,
-                "Archivo no disponible",
-                "El archivo no está disponible en el almacenamiento.");
-        }
-
-        var extension = Path.GetExtension(documento.RutaArchivo);
-        var contentType = FileSignatureValidator.ExtensionesPermitidas.TryGetValue(
-            extension,
-            out var mime)
-            ? mime
-            : "application/octet-stream";
-
-        return new ArchivoResult(
-            new ArchivoDescarga(stream, contentType, documento.NombreArchivo),
-            200);
-    }
-
-    private void EliminarSiExiste(ArchivoGuardado? archivo)    {
         if (archivo is not null)
         {
             _almacenamiento.Eliminar(archivo.RutaRelativa);
         }
-    }
-
-    internal static DocumentoResponse Map(Documento documento, DateOnly hoy)
-    {
-        var estado = SemaforoCalculator.CalcularEstadoDocumento(
-            hoy,
-            documento.TieneVencimiento,
-            documento.FechaVencimiento,
-            documento.TipoDocumento.DiasAviso);
-
-        return new DocumentoResponse(
-            documento.IdDocumento,
-            documento.IdTipoDocumento,
-            documento.TipoDocumento.Nombre,
-            documento.TipoDocumento.Obligatorio,
-            documento.Descripcion,
-            documento.TieneVencimiento,
-            documento.FechaVencimiento,
-            estado.ToString(),
-            documento.EstadoRevision.ToString(),
-            documento.ObservacionRrhh,
-            documento.NombreArchivo,
-            documento.FechaActualizacion);
-    }
-
-    private static (bool Ok, DateOnly? Fecha, string? Error) ParsearFecha(
-        DateOnly hoy,
-        bool tieneVencimiento,
-        string? fechaRaw)
-    {
-        if (!tieneVencimiento)
-        {
-            return (true, null, null);
-        }
-
-        if (string.IsNullOrWhiteSpace(fechaRaw)
-            || !DateOnly.TryParseExact(
-                fechaRaw.Trim(),
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out var fecha))
-        {
-            return (false, null, "La fecha de vencimiento es obligatoria (formato AAAA-MM-DD).");
-        }
-
-        if (fecha < hoy)
-        {
-            return (false, null, "La fecha de vencimiento debe ser hoy o posterior.");
-        }
-
-        return (true, fecha, null);
     }
 }
