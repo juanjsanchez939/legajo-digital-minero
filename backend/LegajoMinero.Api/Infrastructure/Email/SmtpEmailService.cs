@@ -1,8 +1,9 @@
-using System.Net;
-using System.Net.Mail;
 using LegajoMinero.Api.Application.Interfaces;
 using LegajoMinero.Api.Application.Options;
+using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.Extensions.Options;
+using MimeKit;
 
 namespace LegajoMinero.Api.Infrastructure.Email;
 
@@ -55,17 +56,22 @@ public sealed class SmtpEmailService : IEmailService
         var user = _options.SmtpUser;
         var password = _options.SmtpPassword;
 
-        using var message = new MailMessage(from, email, asunto, mensaje);
-        using var client = new SmtpClient(host, port)
-        {
-            EnableSsl = enableSsl
-        };
+        var message = new MimeMessage();
+        message.From.Add(MailboxAddress.Parse(from));
+        message.To.Add(MailboxAddress.Parse(email));
+        message.Subject = asunto;
+        message.Body = new TextPart("plain") { Text = mensaje };
+
+        using var client = new SmtpClient();
+        var socketOptions = enableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
+        await client.ConnectAsync(host, port, socketOptions, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(user))
         {
-            client.Credentials = new NetworkCredential(user, password);
+            await client.AuthenticateAsync(user, password, cancellationToken);
         }
 
-        await client.SendMailAsync(message, cancellationToken);
+        await client.SendAsync(new MailKit.SendRequest(message), cancellationToken);
+        await client.DisconnectAsync(true, cancellationToken);
     }
 }
