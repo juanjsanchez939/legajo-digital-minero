@@ -12,11 +12,16 @@ public sealed class AdminUsuarioService
 {
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<Usuario> _hasher;
+    private readonly SesionService _sesiones;
 
-    public AdminUsuarioService(AppDbContext db, IPasswordHasher<Usuario> hasher)
+    public AdminUsuarioService(
+        AppDbContext db,
+        IPasswordHasher<Usuario> hasher,
+        SesionService sesiones)
     {
         _db = db;
         _hasher = hasher;
+        _sesiones = sesiones;
     }
 
     public async Task<AdminResult<AdminCreadoResponse>> CrearAdminAsync(
@@ -106,7 +111,7 @@ public sealed class AdminUsuarioService
         }
 
         usuario.Rol = rol.Value;
-        await InvalidarSesionesAsync(idUsuario, cancellationToken);
+        await _sesiones.InvalidarAsync(idUsuario, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         return new OperationResult(204);
@@ -144,7 +149,7 @@ public sealed class AdminUsuarioService
 
         if (!activo)
         {
-            await InvalidarSesionesAsync(idUsuario, cancellationToken);
+            await _sesiones.InvalidarAsync(idUsuario, cancellationToken);
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -183,23 +188,10 @@ public sealed class AdminUsuarioService
         usuario.TokenRecuperacionHash = null;
         usuario.TokenRecuperacionExpira = null;
 
-        await InvalidarSesionesAsync(idUsuario, cancellationToken);
+        await _sesiones.InvalidarAsync(idUsuario, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         return AdminResult<ResetPasswordResponse>.Ok(
             new ResetPasswordResponse(usuario.IdUsuario, usuario.Email, temporal));
-    }
-
-    private async Task InvalidarSesionesAsync(int idUsuario, CancellationToken cancellationToken)
-    {
-        var sesiones = await _db.Sesiones
-            .Where(s => s.IdUsuario == idUsuario && s.Activa)
-            .ToListAsync(cancellationToken);
-
-        foreach (var sesion in sesiones)
-        {
-            sesion.Activa = false;
-            sesion.FechaCierre = DateTime.UtcNow;
-        }
     }
 }

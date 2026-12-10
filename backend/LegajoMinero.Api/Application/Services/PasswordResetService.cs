@@ -14,6 +14,7 @@ public sealed class PasswordResetService
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly IEmailService _email;
     private readonly IConfiguration _configuration;
+    private readonly SesionService _sesiones;
     private readonly ILogger<PasswordResetService> _logger;
 
     public PasswordResetService(
@@ -21,12 +22,14 @@ public sealed class PasswordResetService
         IPasswordHasher<Usuario> hasher,
         IEmailService email,
         IConfiguration configuration,
+        SesionService sesiones,
         ILogger<PasswordResetService> logger)
     {
         _db = db;
         _hasher = hasher;
         _email = email;
         _configuration = configuration;
+        _sesiones = sesiones;
         _logger = logger;
     }
 
@@ -80,16 +83,7 @@ public sealed class PasswordResetService
         usuario.IntentosFallidos = 0;
         usuario.BloqueadoHasta = null;
 
-        var sesiones = await _db.Sesiones
-            .Where(s => s.IdUsuario == usuario.IdUsuario && s.Activa)
-            .ToListAsync(cancellationToken);
-
-        foreach (var sesion in sesiones)
-        {
-            sesion.Activa = false;
-            sesion.FechaCierre = DateTime.UtcNow;
-        }
-
+        await _sesiones.InvalidarAsync(usuario.IdUsuario, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Contraseña restablecida para {Email}", usuario.Email);
 

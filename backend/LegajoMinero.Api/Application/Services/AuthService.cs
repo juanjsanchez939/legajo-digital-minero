@@ -17,20 +17,20 @@ public sealed class AuthService
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly JwtTokenService _jwt;
-    private readonly IConfiguration _configuration;
+    private readonly SesionService _sesiones;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         AppDbContext db,
         IPasswordHasher<Usuario> hasher,
         JwtTokenService jwt,
-        IConfiguration configuration,
+        SesionService sesiones,
         ILogger<AuthService> logger)
     {
         _db = db;
         _hasher = hasher;
         _jwt = jwt;
-        _configuration = configuration;
+        _sesiones = sesiones;
         _logger = logger;
     }
 
@@ -90,7 +90,7 @@ public sealed class AuthService
                 "Datos duplicados");
         }
 
-        var (sesion, refreshToken) = await CreateSessionAsync(usuario, ip, device, cancellationToken);
+        var (sesion, refreshToken) = await _sesiones.CrearAsync(usuario, ip, device, cancellationToken);
         _logger.LogInformation("Usuario registrado: {Email}", usuario.Email);
 
         return AuthResult.Ok(BuildResponse(usuario, sesion, refreshToken), 201);
@@ -168,7 +168,7 @@ public sealed class AuthService
         usuario.BloqueadoHasta = null;
         usuario.UltimoAcceso = now;
 
-        var (sesion, refreshToken) = await CreateSessionAsync(usuario, ip, device, cancellationToken);
+        var (sesion, refreshToken) = await _sesiones.CrearAsync(usuario, ip, device, cancellationToken);
         _logger.LogInformation("Inicio de sesión: {Email}", usuario.Email);
 
         return AuthResult.Ok(BuildResponse(usuario, sesion, refreshToken));
@@ -201,7 +201,7 @@ public sealed class AuthService
         sesion.Activa = false;
         sesion.FechaCierre = DateTime.UtcNow;
 
-        var (newSession, refreshToken) = await CreateSessionAsync(
+        var (newSession, refreshToken) = await _sesiones.CrearAsync(
             sesion.Usuario,
             ip,
             device,
@@ -226,32 +226,6 @@ public sealed class AuthService
         }
 
         return new OperationResult(204);
-    }
-
-    private async Task<(Sesion Sesion, string RefreshToken)> CreateSessionAsync(
-        Usuario usuario,
-        string? ip,
-        string? device,
-        CancellationToken cancellationToken)
-    {
-        var refreshToken = RefreshTokenGenerator.Generate();
-        var days = _configuration.GetValue("Jwt:RefreshTokenDays", 7);
-
-        var sesion = new Sesion
-        {
-            IdUsuario = usuario.IdUsuario,
-            RefreshTokenHash = RefreshTokenGenerator.Hash(refreshToken),
-            IpAcceso = ip,
-            Dispositivo = device,
-            FechaInicio = DateTime.UtcNow,
-            FechaExpiracion = DateTime.UtcNow.AddDays(days),
-            Activa = true
-        };
-
-        _db.Sesiones.Add(sesion);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return (sesion, refreshToken);
     }
 
     private AuthResponse BuildResponse(Usuario usuario, Sesion sesion, string refreshToken)
