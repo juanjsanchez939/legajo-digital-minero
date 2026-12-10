@@ -60,24 +60,18 @@ public sealed class VerificacionService
             .ToListAsync(cancellationToken);
 
         var documentosDelUsuario = usuario.Documentos.ToList();
-        var semaforo = SemaforoCalculator.CalcularSemaforoGeneral(
+        var estado = LegajoCalculator.Calcular(
             hoy,
             usuario.Activo,
             tipos,
             documentosDelUsuario);
 
-        var tiposIds = tipos.Select(t => t.IdTipoDocumento).ToHashSet();
-        var documentos = documentosDelUsuario
-            .Where(d => tiposIds.Contains(d.IdTipoDocumento))
+        var documentos = estado.Documentos
             .Select(d => new DocumentoVerificacionResponse(
-                d.TipoDocumento.Nombre,
-                SemaforoCalculator.CalcularEstadoDocumento(
-                    hoy,
-                    d.TieneVencimiento,
-                    d.FechaVencimiento,
-                    d.TipoDocumento.DiasAviso).ToString(),
-                d.EstadoRevision.ToString(),
-                d.FechaVencimiento))
+                d.Documento.TipoDocumento.Nombre,
+                d.Estado.ToString(),
+                d.Documento.EstadoRevision.ToString(),
+                d.Documento.FechaVencimiento))
             .ToList();
 
         var fechaConsulta = DateTime.UtcNow;
@@ -87,7 +81,7 @@ public sealed class VerificacionService
             IdUsuario = usuario.IdUsuario,
             Metodo = metodo,
             IpVerificador = ip,
-            EstadoVerificado = Enum.Parse<EstadoVerificado>(semaforo.Semaforo),
+            EstadoVerificado = estado.Semaforo,
             FechaVerificacion = fechaConsulta
         });
 
@@ -99,8 +93,8 @@ public sealed class VerificacionService
             usuario.Especialidad,
             usuario.FotoPerfilUrl,
             usuario.Activo,
-            semaforo.Semaforo,
-            semaforo.Motivo,
+            estado.Semaforo.ToString(),
+            estado.Motivo,
             fechaConsulta,
             documentos);
     }

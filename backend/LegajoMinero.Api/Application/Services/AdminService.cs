@@ -49,9 +49,9 @@ public sealed class AdminService
 
         var metricas = new PadronMetricasResponse(
             todos.Count,
-            todos.Count(x => x.Semaforo == SemaforoCalculator.Verde),
-            todos.Count(x => x.Semaforo == SemaforoCalculator.Amarillo),
-            todos.Count(x => x.Semaforo == SemaforoCalculator.Rojo),
+            todos.Count(x => x.Semaforo == EstadoVerificado.VERDE),
+            todos.Count(x => x.Semaforo == EstadoVerificado.AMARILLO),
+            todos.Count(x => x.Semaforo == EstadoVerificado.ROJO),
             todos.Count(x => !x.Usuario.Activo));
 
         return new PadronResponse(items, page, pageSize, filtrados.Count, metricas);
@@ -463,7 +463,7 @@ public sealed class AdminService
         if (!string.IsNullOrWhiteSpace(query.EstadoSemaforo))
         {
             var estado = query.EstadoSemaforo.Trim().ToUpperInvariant();
-            filtrados = filtrados.Where(x => x.Semaforo == estado);
+            filtrados = filtrados.Where(x => x.Semaforo.ToString() == estado);
         }
 
         if (!string.IsNullOrWhiteSpace(query.Busqueda))
@@ -536,19 +536,13 @@ public sealed class AdminService
             .ToListAsync(cancellationToken);
 
         var calculado = Calcular(usuario, tipos, hoy);
-        var tiposIds = tipos.Select(t => t.IdTipoDocumento).ToHashSet();
-        var activos = usuario.Documentos
-            .Where(d => tiposIds.Contains(d.IdTipoDocumento))
-            .OrderBy(d => d.TipoDocumento.Nombre)
-            .ToList();
 
         var documentos = usuario.Documentos
             .OrderBy(d => d.TipoDocumento.Nombre)
             .Select(d => DocumentoService.Map(d, hoy))
             .ToList();
 
-        var faltantes = tipos
-            .Where(t => t.Obligatorio && activos.All(d => d.IdTipoDocumento != t.IdTipoDocumento))
+        var faltantes = calculado.DocumentosFaltantes
             .Select(t => new TipoDocumentoResponse(
                 t.IdTipoDocumento,
                 t.Nombre,
@@ -595,7 +589,7 @@ public sealed class AdminService
             usuario.Rol.ToString(),
             usuario.FechaRegistro,
             usuario.UltimoAcceso,
-            calculado.Semaforo,
+            calculado.Semaforo.ToString(),
             calculado.Motivo,
             calculado.Contadores,
             documentos,
@@ -608,37 +602,26 @@ public sealed class AdminService
         IReadOnlyCollection<TipoDocumento> tipos,
         DateOnly hoy)
     {
-        var tiposPorId = tipos.ToDictionary(t => t.IdTipoDocumento);
-        var documentos = usuario.Documentos
-            .Where(d => tiposPorId.ContainsKey(d.IdTipoDocumento))
-            .ToList();
-
-        var semaforo = SemaforoCalculator.CalcularSemaforoGeneral(
+        var estado = LegajoCalculator.Calcular(
             hoy,
             usuario.Activo,
             tipos,
-            documentos);
-
-        var faltantes = tipos.Count(t =>
-            t.Obligatorio && documentos.All(d => d.IdTipoDocumento != t.IdTipoDocumento));
-
-        var estados = documentos.ToDictionary(
-            d => d.IdDocumento,
-            d => SemaforoCalculator.CalcularEstadoDocumento(
-                hoy,
-                d.TieneVencimiento,
-                d.FechaVencimiento,
-                tiposPorId[d.IdTipoDocumento].DiasAviso));
+            usuario.Documentos.ToList());
 
         var contadores = new ContadoresDocumentosResponse(
-            estados.Values.Count(e => e == EstadoDocumento.VIGENTE),
-            estados.Values.Count(e => e == EstadoDocumento.PROXIMO),
-            estados.Values.Count(e => e == EstadoDocumento.VENCIDO),
-            documentos.Count(d => d.EstadoRevision == EstadoRevision.PENDIENTE),
-            documentos.Count(d => d.EstadoRevision == EstadoRevision.OBSERVADO),
-            faltantes);
+            estado.Contadores.Vigentes,
+            estado.Contadores.Proximos,
+            estado.Contadores.Vencidos,
+            estado.Contadores.Pendientes,
+            estado.Contadores.Observados,
+            estado.Contadores.Faltantes);
 
-        return new TrabajadorCalculado(usuario, semaforo.Semaforo, semaforo.Motivo, contadores);
+        return new TrabajadorCalculado(
+            usuario,
+            estado.Semaforo,
+            estado.Motivo,
+            contadores,
+            estado.DocumentosFaltantes);
     }
 
     private static TrabajadorPadronResponse Map(TrabajadorCalculado calculado) =>
@@ -651,14 +634,15 @@ public sealed class AdminService
             calculado.Usuario.Telefono,
             calculado.Usuario.Activo,
             calculado.Usuario.Rol.ToString(),
-            calculado.Semaforo,
+            calculado.Semaforo.ToString(),
             calculado.Motivo,
             calculado.Contadores,
             calculado.Usuario.UltimoAcceso);
 
     private sealed record TrabajadorCalculado(
         Usuario Usuario,
-        string Semaforo,
+        EstadoVerificado Semaforo,
         string? Motivo,
-        ContadoresDocumentosResponse Contadores);
+        ContadoresDocumentosResponse Contadores,
+        IReadOnlyList<TipoDocumento> DocumentosFaltantes);
 }

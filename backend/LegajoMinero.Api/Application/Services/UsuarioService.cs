@@ -1,5 +1,4 @@
 using LegajoMinero.Api.Application.DTOs;
-using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Domain.Services;
 using LegajoMinero.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -40,24 +39,17 @@ public sealed class UsuarioService
             .Where(d => d.IdUsuario == idUsuario)
             .ToListAsync(cancellationToken);
 
-        var semaforo = SemaforoCalculator.CalcularSemaforoGeneral(
+        var estado = LegajoCalculator.Calcular(
             hoy,
             usuario.Activo,
             tipos,
             documentos);
 
-        var tiposIds = tipos.Select(t => t.IdTipoDocumento).ToHashSet();
-        var activos = documentos
-            .Where(d => tiposIds.Contains(d.IdTipoDocumento))
+        var mapeados = estado.Documentos
+            .Select(d => DocumentoService.Map(d.Documento, hoy))
             .ToList();
 
-        var mapeados = activos
-            .Select(d => DocumentoService.Map(d, hoy))
-            .ToList();
-
-        var faltantes = tipos
-            .Where(t => t.Obligatorio
-                && activos.All(d => d.IdTipoDocumento != t.IdTipoDocumento))
+        var faltantes = estado.DocumentosFaltantes
             .Select(t => new TipoDocumentoResponse(
                 t.IdTipoDocumento,
                 t.Nombre,
@@ -67,14 +59,14 @@ public sealed class UsuarioService
             .ToList();
 
         return new DashboardResponse(
-            semaforo.Semaforo,
-            semaforo.Motivo,
-            mapeados.Count(d => d.Estado == EstadoDocumento.VIGENTE.ToString()),
-            mapeados.Count(d => d.Estado == EstadoDocumento.PROXIMO.ToString()),
-            mapeados.Count(d => d.Estado == EstadoDocumento.VENCIDO.ToString()),
-            mapeados.Count(d => d.EstadoRevision == EstadoRevision.PENDIENTE.ToString()),
-            mapeados.Count(d => d.EstadoRevision == EstadoRevision.OBSERVADO.ToString()),
-            faltantes.Count,
+            estado.Semaforo.ToString(),
+            estado.Motivo,
+            estado.Contadores.Vigentes,
+            estado.Contadores.Proximos,
+            estado.Contadores.Vencidos,
+            estado.Contadores.Pendientes,
+            estado.Contadores.Observados,
+            estado.Contadores.Faltantes,
             mapeados,
             faltantes,
             DateTime.UtcNow);

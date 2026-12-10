@@ -38,7 +38,7 @@ public sealed class AuditoriaService
             .Where(t => t.Activo)
             .ToListAsync(cancellationToken);
 
-        var semaforo = SemaforoCalculator.CalcularSemaforoGeneral(
+        var estado = LegajoCalculator.Calcular(
             hoy,
             usuario.Activo,
             tipos,
@@ -51,7 +51,7 @@ public sealed class AuditoriaService
             IdDocumento = idDocumento,
             Metodo = MetodoVerificacion.PANEL_RRHH,
             IpVerificador = ip,
-            EstadoVerificado = Enum.Parse<EstadoVerificado>(semaforo.Semaforo),
+            EstadoVerificado = estado.Semaforo,
             FechaVerificacion = DateTime.UtcNow
         });
 
