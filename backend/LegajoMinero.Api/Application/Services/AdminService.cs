@@ -10,10 +10,12 @@ namespace LegajoMinero.Api.Application.Services;
 public sealed class AdminService
 {
     private readonly AppDbContext _db;
+    private readonly AuditoriaService _auditoria;
 
-    public AdminService(AppDbContext db)
+    public AdminService(AppDbContext db, AuditoriaService auditoria)
     {
         _db = db;
+        _auditoria = auditoria;
     }
 
     public async Task<PadronResponse> ListarTrabajadoresAsync(
@@ -77,6 +79,99 @@ public sealed class AdminService
             calculados.Count(x => !x.Usuario.Activo));
 
         return new PadronResponse(items, page, pageSize, filtradosList.Count, metricas);
+    }
+
+    public async Task<AdminResult<LegajoDetalleResponse>> ObtenerLegajoAsync(
+        int idUsuario,
+        int idAdmin,
+        string? ip,
+        CancellationToken cancellationToken = default)
+    {
+        var hoy = ZonaHoraria.Hoy();
+
+        var usuario = await _db.Usuarios
+            .Include(u => u.Documentos)
+                .ThenInclude(d => d.TipoDocumento)
+            .FirstOrDefaultAsync(u => u.IdUsuario == idUsuario, cancellationToken);
+
+        if (usuario is null)
+        {
+            return AdminResult<LegajoDetalleResponse>.Fail(
+                404,
+                "El trabajador no existe.",
+                "Trabajador no encontrado");
+        }
+
+        var tipos = await _db.TiposDocumento
+            .Where(t => t.Activo)
+            .OrderBy(t => t.Nombre)
+            .ToListAsync(cancellationToken);
+
+        var calculado = Calcular(usuario, tipos, hoy);
+        var tiposIds = tipos.Select(t => t.IdTipoDocumento).ToHashSet();
+        var activos = usuario.Documentos
+            .Where(d => tiposIds.Contains(d.IdTipoDocumento))
+            .OrderBy(d => d.TipoDocumento.Nombre)
+            .ToList();
+
+        var documentos = activos
+            .Select(d => DocumentoService.Map(d, hoy))
+            .ToList();
+
+        var faltantes = tipos
+            .Where(t => t.Obligatorio && activos.All(d => d.IdTipoDocumento != t.IdTipoDocumento))
+            .Select(t => new TipoDocumentoResponse(
+                t.IdTipoDocumento,
+                t.Nombre,
+                t.Descripcion,
+                t.Obligatorio,
+                t.DiasAviso))
+            .ToList();
+
+        var verificaciones = await _db.Verificaciones
+            .Where(v => v.IdUsuario == idUsuario)
+            .Include(v => v.Documento)
+            .Include(v => v.VerificadorUsuario)
+            .OrderByDescending(v => v.FechaVerificacion)
+            .Take(20)
+            .ToListAsync(cancellationToken);
+
+        var resumenes = verificaciones
+            .Select(v => new VerificacionResumenResponse(
+                v.IdVerificacion,
+                v.Metodo.ToString(),
+                v.EstadoVerificado.ToString(),
+                v.FechaVerificacion,
+                v.IdDocumento,
+                v.Documento?.NombreArchivo,
+                v.VerificadorUsuario?.NombreCompleto,
+                v.IpVerificador))
+            .ToList();
+
+        await _auditoria.RegistrarAccesoRrhhAsync(
+            idUsuario,
+            idAdmin,
+            null,
+            ip,
+            cancellationToken);
+
+        return AdminResult<LegajoDetalleResponse>.Ok(new LegajoDetalleResponse(
+            usuario.IdUsuario,
+            usuario.NombreCompleto,
+            usuario.Dni,
+            usuario.Email,
+            usuario.Telefono,
+            usuario.Especialidad,
+            usuario.Activo,
+            usuario.Rol.ToString(),
+            usuario.FechaRegistro,
+            usuario.UltimoAcceso,
+            calculado.Semaforo,
+            calculado.Motivo,
+            calculado.Contadores,
+            documentos,
+            faltantes,
+            resumenes));
     }
 
     private static TrabajadorCalculado Calcular(

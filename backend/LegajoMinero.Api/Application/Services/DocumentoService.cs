@@ -14,15 +14,18 @@ public sealed class DocumentoService
 {
     private readonly AppDbContext _db;
     private readonly IAlmacenamientoService _almacenamiento;
+    private readonly AuditoriaService _auditoria;
     private readonly ILogger<DocumentoService> _logger;
 
     public DocumentoService(
         AppDbContext db,
         IAlmacenamientoService almacenamiento,
+        AuditoriaService auditoria,
         ILogger<DocumentoService> logger)
     {
         _db = db;
         _almacenamiento = almacenamiento;
+        _auditoria = auditoria;
         _logger = logger;
     }
 
@@ -312,7 +315,9 @@ public sealed class DocumentoService
     public async Task<ArchivoResult> AbrirArchivoAsync(
         int idUsuario,
         bool esAdmin,
+        int idActor,
         int idDocumento,
+        string? ip,
         CancellationToken cancellationToken = default)
     {
         var documento = await _db.Documentos.FirstOrDefaultAsync(
@@ -335,6 +340,16 @@ public sealed class DocumentoService
                 403,
                 "Acceso denegado",
                 "No tenés permiso para ver este archivo.");
+        }
+
+        if (esAdmin && documento.IdUsuario != idUsuario)
+        {
+            await _auditoria.RegistrarAccesoRrhhAsync(
+                documento.IdUsuario,
+                idActor,
+                idDocumento,
+                ip,
+                cancellationToken);
         }
 
         var stream = await _almacenamiento.AbrirAsync(documento.RutaArchivo, cancellationToken);

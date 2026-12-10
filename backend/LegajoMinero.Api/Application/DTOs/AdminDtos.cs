@@ -45,6 +45,34 @@ public sealed record PadronResponse(
     int TotalItems,
     PadronMetricasResponse Metricas);
 
+public sealed record VerificacionResumenResponse(
+    int IdVerificacion,
+    string Metodo,
+    string EstadoVerificado,
+    DateTime FechaVerificacion,
+    int? IdDocumento,
+    string? DocumentoNombre,
+    string? VerificadorNombre,
+    string? IpVerificador);
+
+public sealed record LegajoDetalleResponse(
+    int IdUsuario,
+    string NombreCompleto,
+    string Dni,
+    string Email,
+    string Telefono,
+    string? Especialidad,
+    bool Activo,
+    string Rol,
+    DateTime FechaRegistro,
+    DateTime? UltimoAcceso,
+    string Semaforo,
+    string? Motivo,
+    ContadoresDocumentosResponse Contadores,
+    IReadOnlyList<DocumentoResponse> Documentos,
+    IReadOnlyList<TipoDocumentoResponse> DocumentosFaltantes,
+    IReadOnlyList<VerificacionResumenResponse> UltimasVerificaciones);
+
 public sealed record AdminResult<T>(
     T? Data,
     int StatusCode,

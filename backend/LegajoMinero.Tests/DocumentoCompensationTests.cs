@@ -69,7 +69,11 @@ public class DocumentoCompensationTests
 
         var storage = new AlmacenamientoService(config, NullLogger<AlmacenamientoService>.Instance);
         var db = new FailingDbContext(options, encryption, fallo);
-        return (new DocumentoService(db, storage, NullLogger<DocumentoService>.Instance), db);
+        return (new DocumentoService(
+            db,
+            storage,
+            new AuditoriaService(db),
+            NullLogger<DocumentoService>.Instance), db);
     }
 
     private static bool HayArchivos(ApiFactory factory) =>

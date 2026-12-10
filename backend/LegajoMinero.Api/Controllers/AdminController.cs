@@ -1,5 +1,6 @@
 using LegajoMinero.Api.Application.DTOs;
 using LegajoMinero.Api.Application.Services;
+using LegajoMinero.Api.Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,5 +33,25 @@ public sealed class AdminController : ControllerBase
 
         var padron = await _admin.ListarTrabajadoresAsync(query, cancellationToken);
         return Ok(padron);
+    }
+
+    [HttpGet("trabajadores/{id:int}")]
+    public async Task<IActionResult> Detalle(int id, CancellationToken cancellationToken)
+    {
+        var idAdmin = User.GetUserId();
+        if (idAdmin is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _admin.ObtenerLegajoAsync(
+            id,
+            idAdmin.Value,
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
+            cancellationToken);
+
+        return result.Data is not null
+            ? Ok(result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
     }
 }

@@ -104,7 +104,9 @@ public sealed class DocumentosController : ControllerBase
         var result = await _service.AbrirArchivoAsync(
             idUsuario.Value,
             EsAdmin,
+            idUsuario.Value,
             id,
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
             cancellationToken);
 
         if (result.Data is null)

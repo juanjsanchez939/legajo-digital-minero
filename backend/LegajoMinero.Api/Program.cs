@@ -61,6 +61,7 @@ builder.Services.AddScoped<DocumentoService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<QRService>();
 builder.Services.AddScoped<VerificacionService>();
+builder.Services.AddScoped<AuditoriaService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<IEmailService, LogEmailService>();
