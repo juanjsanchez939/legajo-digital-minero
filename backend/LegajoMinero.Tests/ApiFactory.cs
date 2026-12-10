@@ -47,6 +47,11 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     public string StoragePath => _storagePath;
 
+    private readonly string _backupsPath =
+        Path.Combine(Path.GetTempPath(), "legajo-tests-backups", Guid.NewGuid().ToString("N"));
+
+    public string BackupsPath => _backupsPath;
+
     public AuthResponse? LastWorkerAuth { get; internal set; }
 
     public TestEmailService EmailService { get; } = new();
@@ -66,6 +71,8 @@ public class ApiFactory : WebApplicationFactory<Program>
             "Security:EncryptionKey",
             "kwcgSWJPzLsBJYTQWFFb2deh+sQ0BMHxc3gzNBRZM2Q=");
         builder.UseSetting("Storage:DocumentsPath", _storagePath);
+        builder.UseSetting("Storage:BackupsPath", _backupsPath);
+        builder.UseSetting("Backup:PgDumpPath", "pg_dump-inexistente");
         builder.UseSetting("Alertas:BackgroundEnabled", "false");
 
         builder.ConfigureServices(services =>
@@ -106,6 +113,11 @@ public class ApiFactory : WebApplicationFactory<Program>
                 if (Directory.Exists(_storagePath))
                 {
                     Directory.Delete(_storagePath, recursive: true);
+                }
+
+                if (Directory.Exists(_backupsPath))
+                {
+                    Directory.Delete(_backupsPath, recursive: true);
                 }
             }
             catch

@@ -15,11 +15,16 @@ public sealed class AdminController : ControllerBase
 
     private readonly AdminService _admin;
     private readonly TipoDocumentoService _tipos;
+    private readonly BackupService _backups;
 
-    public AdminController(AdminService admin, TipoDocumentoService tipos)
+    public AdminController(
+        AdminService admin,
+        TipoDocumentoService tipos,
+        BackupService backups)
     {
         _admin = admin;
         _tipos = tipos;
+        _backups = backups;
     }
 
     [HttpGet("trabajadores")]
@@ -206,6 +211,42 @@ public sealed class AdminController : ControllerBase
 
         return result.Data is not null
             ? Ok(result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpGet("backups")]
+    public async Task<IActionResult> ListarBackups(CancellationToken cancellationToken)
+    {
+        return Ok(await _backups.ListarAsync(cancellationToken));
+    }
+
+    [HttpPost("backups/ejecutar")]
+    public async Task<IActionResult> EjecutarBackup(CancellationToken cancellationToken)
+    {
+        var result = await _backups.EjecutarAsync(cancellationToken);
+        return result.Data is not null
+            ? Ok(result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpGet("backups/{id:int}/descargar")]
+    public async Task<IActionResult> DescargarBackup(int id, CancellationToken cancellationToken)
+    {
+        var result = await _backups.DescargarAsync(id, cancellationToken);
+        if (result.Data is null)
+        {
+            return Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+        }
+
+        return File(result.Data.Stream, result.Data.ContentType, result.Data.NombreArchivo);
+    }
+
+    [HttpPost("backups/{id:int}/verificar-restore")]
+    public async Task<IActionResult> VerificarRestoreBackup(int id, CancellationToken cancellationToken)
+    {
+        var result = await _backups.VerificarRestoreAsync(id, cancellationToken);
+        return result.StatusCode == StatusCodes.Status200OK
+            ? Ok(new { valido = true })
             : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
     }
 }
