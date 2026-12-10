@@ -73,6 +73,53 @@ public sealed record LegajoDetalleResponse(
     IReadOnlyList<TipoDocumentoResponse> DocumentosFaltantes,
     IReadOnlyList<VerificacionResumenResponse> UltimasVerificaciones);
 
+public sealed class CrearAdminRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(100)]
+    public string NombreCompleto { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(20)]
+    public string Dni { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.EmailAddress]
+    [System.ComponentModel.DataAnnotations.StringLength(100)]
+    public string Email { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(30)]
+    public string Telefono { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.StringLength(50)]
+    public string? Especialidad { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MinLength(8)]
+    public string Contrasena { get; set; } = string.Empty;
+}
+
+public sealed record AdminCreadoResponse(int IdUsuario, string Email, string Rol);
+
+public sealed class CambiarRolRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    public string Rol { get; set; } = string.Empty;
+}
+
+public sealed class CambiarEstadoLaboralRequest
+{
+    public bool Activo { get; set; }
+}
+
+public sealed record ResetPasswordResponse(
+    int IdUsuario,
+    string Email,
+    string ContrasenaTemporal);
+
+public sealed record CsvFileResponse(byte[] Contenido, string NombreArchivo);
+
 public sealed record AdminResult<T>(
     T? Data,
     int StatusCode,

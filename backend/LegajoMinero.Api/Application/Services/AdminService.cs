@@ -1,8 +1,11 @@
+using System.Text;
 using LegajoMinero.Api.Application.DTOs;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Domain.Services;
 using LegajoMinero.Api.Infrastructure.Data;
+using LegajoMinero.Api.Infrastructure.Security;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace LegajoMinero.Api.Application.Services;
@@ -11,11 +14,16 @@ public sealed class AdminService
 {
     private readonly AppDbContext _db;
     private readonly AuditoriaService _auditoria;
+    private readonly IPasswordHasher<Usuario> _hasher;
 
-    public AdminService(AppDbContext db, AuditoriaService auditoria)
+    public AdminService(
+        AppDbContext db,
+        AuditoriaService auditoria,
+        IPasswordHasher<Usuario> hasher)
     {
         _db = db;
         _auditoria = auditoria;
+        _hasher = hasher;
     }
 
     public async Task<PadronResponse> ListarTrabajadoresAsync(
@@ -25,6 +33,231 @@ public sealed class AdminService
         var page = Math.Max(1, query.Page);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
+        var (todos, filtrados) = await CalcularPadronAsync(query, cancellationToken);
+
+        var items = filtrados
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(Map)
+            .ToList();
+
+        var metricas = new PadronMetricasResponse(
+            todos.Count,
+            todos.Count(x => x.Semaforo == SemaforoCalculator.Verde),
+            todos.Count(x => x.Semaforo == SemaforoCalculator.Amarillo),
+            todos.Count(x => x.Semaforo == SemaforoCalculator.Rojo),
+            todos.Count(x => !x.Usuario.Activo));
+
+        return new PadronResponse(items, page, pageSize, filtrados.Count, metricas);
+    }
+
+    public async Task<AdminResult<AdminCreadoResponse>> CrearAdminAsync(
+        CrearAdminRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var dni = request.Dni.Trim();
+
+        if (await _db.Usuarios.AnyAsync(
+                u => u.Email == email || u.Dni == dni,
+                cancellationToken))
+        {
+            return AdminResult<AdminCreadoResponse>.Fail(
+                409,
+                "Ya existe una cuenta con ese DNI o correo electrónico.",
+                "Datos duplicados");
+        }
+
+        var admin = new Usuario
+        {
+            NombreCompleto = request.NombreCompleto.Trim(),
+            Dni = dni,
+            Email = email,
+            Telefono = request.Telefono.Trim(),
+            Especialidad = string.IsNullOrWhiteSpace(request.Especialidad)
+                ? null
+                : request.Especialidad.Trim(),
+            Rol = RolUsuario.ADMINISTRADOR,
+            QrToken = Guid.NewGuid(),
+            FechaRegistro = DateTime.UtcNow,
+            ConsentimientoDatosFecha = DateTime.UtcNow,
+            Activo = true
+        };
+
+        admin.ContrasenaHash = _hasher.HashPassword(admin, request.Contrasena);
+        _db.Usuarios.Add(admin);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            return AdminResult<AdminCreadoResponse>.Fail(
+                409,
+                "Ya existe una cuenta con ese DNI o correo electrónico.",
+                "Datos duplicados");
+        }
+
+        return AdminResult<AdminCreadoResponse>.Ok(
+            new AdminCreadoResponse(admin.IdUsuario, admin.Email, admin.Rol.ToString()),
+            201);
+    }
+
+    public async Task<OperationResult> CambiarRolAsync(
+        int idUsuario,
+        int idAdmin,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        var nuevoRol = rol.Trim().ToUpperInvariant() switch
+        {
+            "ADMINISTRADOR" => RolUsuario.ADMINISTRADOR,
+            "TRABAJADOR" => RolUsuario.TRABAJADOR,
+            _ => (RolUsuario?)null
+        };
+
+        if (nuevoRol is null)
+        {
+            return new OperationResult(400, "Rol inválido", "El rol debe ser ADMINISTRADOR o TRABAJADOR.");
+        }
+
+        if (idUsuario == idAdmin)
+        {
+            return new OperationResult(
+                400,
+                "Operación no permitida",
+                "No podés cambiar tu propio rol.");
+        }
+
+        var usuario = await _db.Usuarios.FirstOrDefaultAsync(
+            u => u.IdUsuario == idUsuario,
+            cancellationToken);
+
+        if (usuario is null)
+        {
+            return new OperationResult(404, "Usuario no encontrado", "El usuario no existe.");
+        }
+
+        if (usuario.Rol == nuevoRol.Value)
+        {
+            return new OperationResult(204);
+        }
+
+        usuario.Rol = nuevoRol.Value;
+        await InvalidarSesionesAsync(idUsuario, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new OperationResult(204);
+    }
+
+    public async Task<OperationResult> CambiarEstadoLaboralAsync(
+        int idUsuario,
+        int idAdmin,
+        bool activo,
+        CancellationToken cancellationToken = default)
+    {
+        var usuario = await _db.Usuarios.FirstOrDefaultAsync(
+            u => u.IdUsuario == idUsuario,
+            cancellationToken);
+
+        if (usuario is null)
+        {
+            return new OperationResult(404, "Usuario no encontrado", "El usuario no existe.");
+        }
+
+        if (usuario.Activo == activo)
+        {
+            return new OperationResult(204);
+        }
+
+        usuario.Activo = activo;
+
+        if (!activo)
+        {
+            await InvalidarSesionesAsync(idUsuario, cancellationToken);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return new OperationResult(204);
+    }
+
+    public async Task<AdminResult<ResetPasswordResponse>> ResetearContrasenaAsync(
+        int idUsuario,
+        int idAdmin,
+        CancellationToken cancellationToken = default)
+    {
+        if (idUsuario == idAdmin)
+        {
+            return AdminResult<ResetPasswordResponse>.Fail(
+                400,
+                "No podés resetear tu propia contraseña desde el panel.",
+                "Operación no permitida");
+        }
+
+        var usuario = await _db.Usuarios.FirstOrDefaultAsync(
+            u => u.IdUsuario == idUsuario,
+            cancellationToken);
+
+        if (usuario is null)
+        {
+            return AdminResult<ResetPasswordResponse>.Fail(
+                404,
+                "El usuario no existe.",
+                "Usuario no encontrado");
+        }
+
+        var temporal = TemporaryPasswordGenerator.Generate();
+        usuario.ContrasenaHash = _hasher.HashPassword(usuario, temporal);
+        usuario.IntentosFallidos = 0;
+        usuario.BloqueadoHasta = null;
+        usuario.TokenRecuperacionHash = null;
+        usuario.TokenRecuperacionExpira = null;
+
+        await InvalidarSesionesAsync(idUsuario, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return AdminResult<ResetPasswordResponse>.Ok(
+            new ResetPasswordResponse(usuario.IdUsuario, usuario.Email, temporal));
+    }
+
+    public async Task<CsvFileResponse> ExportarCsvAsync(
+        PadronQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var (_, filtrados) = await CalcularPadronAsync(query, cancellationToken);
+
+        var sb = new StringBuilder();
+        sb.AppendLine("DNI,Nombre Completo,Especialidad,Telefono,Email,Estado Laboral,Semaforo General,Vigentes,Pendientes,Vencidos/Faltantes");
+
+        foreach (var item in filtrados)
+        {
+            sb.Append(Csv(item.Usuario.Dni)).Append(',')
+              .Append(Csv(item.Usuario.NombreCompleto)).Append(',')
+              .Append(Csv(item.Usuario.Especialidad)).Append(',')
+              .Append(Csv(item.Usuario.Telefono)).Append(',')
+              .Append(Csv(item.Usuario.Email)).Append(',')
+              .Append(item.Usuario.Activo ? "ACTIVO" : "INACTIVO").Append(',')
+              .Append(item.Semaforo).Append(',')
+              .Append(item.Contadores.Vigentes).Append(',')
+              .Append(item.Contadores.Proximos + item.Contadores.Pendientes).Append(',')
+              .Append(item.Contadores.Vencidos + item.Contadores.Faltantes)
+              .AppendLine();
+        }
+
+        var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        var contenido = encoding.GetPreamble()
+            .Concat(encoding.GetBytes(sb.ToString()))
+            .ToArray();
+
+        return new CsvFileResponse(
+            contenido,
+            $"padron_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
+    }
+
+    private async Task<(List<TrabajadorCalculado> Todos, List<TrabajadorCalculado> Filtrados)>
+        CalcularPadronAsync(PadronQuery query, CancellationToken cancellationToken)
+    {
         var hoy = ZonaHoraria.Hoy();
         var tipos = await _db.TiposDocumento
             .Where(t => t.Activo)
@@ -64,22 +297,40 @@ public sealed class AdminService
                 || x.Usuario.Dni.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
         }
 
-        var filtradosList = filtrados.ToList();
-        var items = filtradosList
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(Map)
-            .ToList();
-
-        var metricas = new PadronMetricasResponse(
-            calculados.Count,
-            calculados.Count(x => x.Semaforo == SemaforoCalculator.Verde),
-            calculados.Count(x => x.Semaforo == SemaforoCalculator.Amarillo),
-            calculados.Count(x => x.Semaforo == SemaforoCalculator.Rojo),
-            calculados.Count(x => !x.Usuario.Activo));
-
-        return new PadronResponse(items, page, pageSize, filtradosList.Count, metricas);
+        return (calculados, filtrados.ToList());
     }
+
+    private async Task InvalidarSesionesAsync(int idUsuario, CancellationToken cancellationToken)
+    {
+        var sesiones = await _db.Sesiones
+            .Where(s => s.IdUsuario == idUsuario && s.Activa)
+            .ToListAsync(cancellationToken);
+
+        foreach (var sesion in sesiones)
+        {
+            sesion.Activa = false;
+            sesion.FechaCierre = DateTime.UtcNow;
+        }
+    }
+
+    private static string Csv(string? valor)
+    {
+        var texto = valor ?? string.Empty;
+
+        if (texto.Length > 0 && "=+-@".Contains(texto[0]))
+        {
+            texto = "'" + texto;
+        }
+
+        if (texto.Contains('"') || texto.Contains(',')
+            || texto.Contains('\n') || texto.Contains('\r'))
+        {
+            texto = "\"" + texto.Replace("\"", "\"\"") + "\"";
+        }
+
+        return texto;
+    }
+
 
     public async Task<AdminResult<LegajoDetalleResponse>> ObtenerLegajoAsync(
         int idUsuario,

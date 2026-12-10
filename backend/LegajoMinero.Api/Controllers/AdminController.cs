@@ -35,6 +35,78 @@ public sealed class AdminController : ControllerBase
         return Ok(padron);
     }
 
+    [HttpGet("trabajadores/exportar-csv")]
+    public async Task<IActionResult> ExportarCsv(
+        [FromQuery] PadronQuery query,
+        CancellationToken cancellationToken)
+    {
+        var archivo = await _admin.ExportarCsvAsync(query, cancellationToken);
+        return File(archivo.Contenido, "text/csv; charset=utf-8", archivo.NombreArchivo);
+    }
+
+    [HttpPost("usuarios/crear-admin")]
+    public async Task<IActionResult> CrearAdmin(
+        [FromBody] CrearAdminRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _admin.CrearAdminAsync(request, cancellationToken);
+        return result.Data is not null
+            ? StatusCode(result.StatusCode, result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPatch("trabajadores/{id:int}/rol")]
+    public async Task<IActionResult> CambiarRol(
+        int id,
+        [FromBody] CambiarRolRequest request,
+        CancellationToken cancellationToken)
+    {
+        var idAdmin = User.GetUserId();
+        if (idAdmin is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _admin.CambiarRolAsync(id, idAdmin.Value, request.Rol, cancellationToken);
+        return result.StatusCode == StatusCodes.Status204NoContent
+            ? NoContent()
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPatch("trabajadores/{id:int}/estado-laboral")]
+    public async Task<IActionResult> CambiarEstadoLaboral(
+        int id,
+        [FromBody] CambiarEstadoLaboralRequest request,
+        CancellationToken cancellationToken)
+    {
+        var idAdmin = User.GetUserId();
+        if (idAdmin is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _admin.CambiarEstadoLaboralAsync(
+            id, idAdmin.Value, request.Activo, cancellationToken);
+        return result.StatusCode == StatusCodes.Status204NoContent
+            ? NoContent()
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPost("trabajadores/{id:int}/resetear-contrasena")]
+    public async Task<IActionResult> ResetearContrasena(int id, CancellationToken cancellationToken)
+    {
+        var idAdmin = User.GetUserId();
+        if (idAdmin is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _admin.ResetearContrasenaAsync(id, idAdmin.Value, cancellationToken);
+        return result.Data is not null
+            ? Ok(result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
     [HttpGet("trabajadores/{id:int}")]
     public async Task<IActionResult> Detalle(int id, CancellationToken cancellationToken)
     {
