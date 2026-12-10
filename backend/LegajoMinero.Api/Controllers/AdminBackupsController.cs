@@ -10,10 +10,14 @@ namespace LegajoMinero.Api.Controllers;
 public sealed class AdminBackupsController : ControllerBase
 {
     private readonly BackupService _backups;
+    private readonly ArchivoHistoricoService _historicos;
 
-    public AdminBackupsController(BackupService backups)
+    public AdminBackupsController(
+        BackupService backups,
+        ArchivoHistoricoService historicos)
     {
         _backups = backups;
+        _historicos = historicos;
     }
 
     [HttpGet]
@@ -25,13 +29,13 @@ public sealed class AdminBackupsController : ControllerBase
     [HttpGet("archivo-historico")]
     public IActionResult ListarArchivosHistoricos()
     {
-        return Ok(_backups.ListarArchivosHistoricos());
+        return Ok(_historicos.Listar());
     }
 
     [HttpGet("archivo-historico/{nombre}")]
     public IActionResult DescargarArchivoHistorico(string nombre)
     {
-        var result = _backups.DescargarArchivoHistorico(nombre);
+        var result = _historicos.Descargar(nombre);
         if (result.Data is null)
         {
             return Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
