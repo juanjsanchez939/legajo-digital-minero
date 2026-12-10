@@ -19,7 +19,6 @@ public class AlertaConfiguration : IEntityTypeConfiguration<Alerta>
             .HasColumnName("tipo_alerta")
             .HasConversion<string>()
             .HasMaxLength(20)
-            .HasDefaultValue(TipoAlerta.DASHBOARD)
             .IsRequired();
         builder.Property(x => x.Origen)
             .HasColumnName("origen")

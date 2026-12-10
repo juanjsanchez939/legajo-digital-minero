@@ -6,6 +6,7 @@ using LegajoMinero.Api.Application.Services;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Infrastructure.Data;
 using LegajoMinero.Api.Infrastructure.Email;
+using LegajoMinero.Api.Infrastructure.Background;
 using LegajoMinero.Api.Infrastructure.Security;
 using LegajoMinero.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -65,6 +66,8 @@ builder.Services.AddScoped<VerificacionService>();
 builder.Services.AddScoped<AuditoriaService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<AlertaService>();
+builder.Services.AddScoped<AlertaVencimientoService>();
+builder.Services.AddHostedService<AlertaVencimientoBackgroundService>();
 builder.Services.AddSingleton<JwtTokenService>();
 if (string.Equals(
         builder.Configuration["Email:Provider"],

@@ -66,6 +66,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             "Security:EncryptionKey",
             "kwcgSWJPzLsBJYTQWFFb2deh+sQ0BMHxc3gzNBRZM2Q=");
         builder.UseSetting("Storage:DocumentsPath", _storagePath);
+        builder.UseSetting("Alertas:BackgroundEnabled", "false");
 
         builder.ConfigureServices(services =>
         {
