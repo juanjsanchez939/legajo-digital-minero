@@ -15,15 +15,18 @@ public sealed class AdminService
     private readonly AppDbContext _db;
     private readonly AuditoriaService _auditoria;
     private readonly IPasswordHasher<Usuario> _hasher;
+    private readonly NotificacionService _notificacion;
 
     public AdminService(
         AppDbContext db,
         AuditoriaService auditoria,
-        IPasswordHasher<Usuario> hasher)
+        IPasswordHasher<Usuario> hasher,
+        NotificacionService notificacion)
     {
         _db = db;
         _auditoria = auditoria;
         _hasher = hasher;
+        _notificacion = notificacion;
     }
 
     public async Task<PadronResponse> ListarTrabajadoresAsync(
@@ -253,6 +256,118 @@ public sealed class AdminService
         return new CsvFileResponse(
             contenido,
             $"padron_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
+    }
+
+    public async Task<AdminResult<DocumentoResponse>> RevisarDocumentoAsync(
+        int idDocumento,
+        RevisarDocumentoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var estado = request.EstadoRevision.Trim().ToUpperInvariant() switch
+        {
+            "VALIDADO" => EstadoRevision.VALIDADO,
+            "OBSERVADO" => EstadoRevision.OBSERVADO,
+            _ => (EstadoRevision?)null
+        };
+
+        if (estado is null)
+        {
+            return AdminResult<DocumentoResponse>.Fail(
+                400,
+                "El estado de revisión debe ser VALIDADO u OBSERVADO.",
+                "Estado inválido");
+        }
+
+        var observacion = string.IsNullOrWhiteSpace(request.ObservacionRrhh)
+            ? null
+            : request.ObservacionRrhh.Trim();
+
+        if (estado == EstadoRevision.OBSERVADO && observacion is null)
+        {
+            return AdminResult<DocumentoResponse>.Fail(
+                400,
+                "La observación es obligatoria cuando el documento se marca como OBSERVADO.",
+                "Observación requerida");
+        }
+
+        var documento = await _db.Documentos
+            .Include(d => d.TipoDocumento)
+            .FirstOrDefaultAsync(d => d.IdDocumento == idDocumento, cancellationToken);
+
+        if (documento is null)
+        {
+            return AdminResult<DocumentoResponse>.Fail(
+                404,
+                "El documento no existe.",
+                "Documento no encontrado");
+        }
+
+        documento.EstadoRevision = estado.Value;
+        documento.ObservacionRrhh = estado == EstadoRevision.OBSERVADO ? observacion : null;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var mensaje = estado == EstadoRevision.VALIDADO
+            ? $"Tu documento {documento.TipoDocumento.Nombre} fue validado."
+            : $"Tu documento {documento.TipoDocumento.Nombre} fue observado: {observacion}";
+
+        await _notificacion.CrearAsync(
+            documento.IdUsuario,
+            documento.IdDocumento,
+            OrigenAlerta.MANUAL_RRHH,
+            TipoAlerta.DASHBOARD,
+            null,
+            mensaje,
+            cancellationToken);
+
+        return AdminResult<DocumentoResponse>.Ok(
+            DocumentoService.Map(documento, ZonaHoraria.Hoy()));
+    }
+
+    public async Task<OperationResult> NotificarTrabajadorAsync(
+        int idUsuario,
+        NotificarTrabajadorRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var mensaje = request.Mensaje.Trim();
+        if (mensaje.Length == 0)
+        {
+            return new OperationResult(400, "Mensaje inválido", "El mensaje no puede estar vacío.");
+        }
+
+        var usuario = await _db.Usuarios.FirstOrDefaultAsync(
+            u => u.IdUsuario == idUsuario,
+            cancellationToken);
+
+        if (usuario is null)
+        {
+            return new OperationResult(404, "Usuario no encontrado", "El usuario no existe.");
+        }
+
+        if (request.IdDocumento is { } idDocumento)
+        {
+            var pertenece = await _db.Documentos.AnyAsync(
+                d => d.IdDocumento == idDocumento && d.IdUsuario == idUsuario,
+                cancellationToken);
+
+            if (!pertenece)
+            {
+                return new OperationResult(
+                    404,
+                    "Documento no encontrado",
+                    "El documento no pertenece a este trabajador.");
+            }
+        }
+
+        await _notificacion.CrearAsync(
+            idUsuario,
+            request.IdDocumento,
+            OrigenAlerta.MANUAL_RRHH,
+            TipoAlerta.DASHBOARD,
+            null,
+            mensaje,
+            cancellationToken);
+
+        return new OperationResult(201);
     }
 
     private async Task<(List<TrabajadorCalculado> Todos, List<TrabajadorCalculado> Filtrados)>

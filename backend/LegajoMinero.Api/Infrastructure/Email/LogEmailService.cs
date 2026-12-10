@@ -27,4 +27,19 @@ public sealed class LogEmailService : IEmailService
 
         return Task.CompletedTask;
     }
+
+    public Task SendAlertaAsync(
+        string email,
+        string asunto,
+        string mensaje,
+        CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation(
+            "Alerta para {Email}: {Asunto} - {Mensaje}",
+            email,
+            asunto,
+            mensaje);
+
+        return Task.CompletedTask;
+    }
 }

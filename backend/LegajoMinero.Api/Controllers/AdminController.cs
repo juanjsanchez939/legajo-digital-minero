@@ -107,6 +107,30 @@ public sealed class AdminController : ControllerBase
             : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
     }
 
+    [HttpPatch("documentos/{id:int}/revisar")]
+    public async Task<IActionResult> RevisarDocumento(
+        int id,
+        [FromBody] RevisarDocumentoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _admin.RevisarDocumentoAsync(id, request, cancellationToken);
+        return result.Data is not null
+            ? Ok(result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPost("trabajadores/{id:int}/notificar")]
+    public async Task<IActionResult> Notificar(
+        int id,
+        [FromBody] NotificarTrabajadorRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _admin.NotificarTrabajadorAsync(id, request, cancellationToken);
+        return result.StatusCode == StatusCodes.Status201Created
+            ? StatusCode(StatusCodes.Status201Created)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
     [HttpGet("trabajadores/{id:int}")]
     public async Task<IActionResult> Detalle(int id, CancellationToken cancellationToken)
     {

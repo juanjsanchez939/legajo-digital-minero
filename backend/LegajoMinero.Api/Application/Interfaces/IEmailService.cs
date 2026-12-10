@@ -6,4 +6,10 @@ public interface IEmailService
         string email,
         string link,
         CancellationToken cancellationToken = default);
+
+    Task SendAlertaAsync(
+        string email,
+        string asunto,
+        string mensaje,
+        CancellationToken cancellationToken = default);
 }

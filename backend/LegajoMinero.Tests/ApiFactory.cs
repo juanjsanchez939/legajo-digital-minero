@@ -15,6 +15,8 @@ public sealed class TestEmailService : IEmailService
     public string? LastEmail { get; private set; }
     public string? LastLink { get; private set; }
 
+    public List<(string Email, string Asunto, string Mensaje)> Alertas { get; } = [];
+
     public Task SendPasswordResetAsync(
         string email,
         string link,
@@ -22,6 +24,16 @@ public sealed class TestEmailService : IEmailService
     {
         LastEmail = email;
         LastLink = link;
+        return Task.CompletedTask;
+    }
+
+    public Task SendAlertaAsync(
+        string email,
+        string asunto,
+        string mensaje,
+        CancellationToken cancellationToken = default)
+    {
+        Alertas.Add((email, asunto, mensaje));
         return Task.CompletedTask;
     }
 }

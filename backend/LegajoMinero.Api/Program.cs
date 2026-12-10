@@ -56,6 +56,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<NotificacionService>();
 builder.Services.AddScoped<TipoDocumentoService>();
 builder.Services.AddScoped<DocumentoService>();
 builder.Services.AddScoped<UsuarioService>();
@@ -64,7 +65,17 @@ builder.Services.AddScoped<VerificacionService>();
 builder.Services.AddScoped<AuditoriaService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddSingleton<JwtTokenService>();
-builder.Services.AddScoped<IEmailService, LogEmailService>();
+if (string.Equals(
+        builder.Configuration["Email:Provider"],
+        "Smtp",
+        StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+}
+else
+{
+    builder.Services.AddScoped<IEmailService, LogEmailService>();
+}
 builder.Services.AddSingleton<IAlmacenamientoService, AlmacenamientoService>();
 
 var allowedOrigins = builder.Configuration
