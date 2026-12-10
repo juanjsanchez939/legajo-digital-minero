@@ -36,6 +36,8 @@ builder.Services.AddOptions<AlertOptions>()
     .Validate(o => o.IntervaloHoras > 0, "Alertas:IntervaloHoras debe ser mayor a cero.")
     .ValidateOnStart();
 
+builder.Services.AddSingleton(TimeProvider.System);
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -197,7 +199,7 @@ app.MapGet("/", () => Results.Ok(new
 {
     name = "LegajoMinero.Api",
     status = "ok",
-    utc = DateTime.UtcNow
+    utc = TimeProvider.System.GetUtcNow().UtcDateTime
 }));
 
 app.Run();

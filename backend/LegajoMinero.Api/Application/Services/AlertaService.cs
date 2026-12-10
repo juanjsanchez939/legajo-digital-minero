@@ -8,10 +8,12 @@ namespace LegajoMinero.Api.Application.Services;
 public sealed class AlertaService
 {
     private readonly AppDbContext _db;
+    private readonly TimeProvider _timeProvider;
 
-    public AlertaService(AppDbContext db)
+    public AlertaService(AppDbContext db, TimeProvider timeProvider)
     {
         _db = db;
+        _timeProvider = timeProvider;
     }
 
     public async Task<MisAlertasResponse> ListarAsync(
@@ -54,7 +56,7 @@ public sealed class AlertaService
 
         if (alerta.FechaLeida is null)
         {
-            alerta.FechaLeida = DateTime.UtcNow;
+            alerta.FechaLeida = _timeProvider.GetUtcNow().UtcDateTime;
             await _db.SaveChangesAsync(cancellationToken);
         }
 
@@ -73,7 +75,7 @@ public sealed class AlertaService
 
         foreach (var alerta in pendientes)
         {
-            alerta.FechaLeida = DateTime.UtcNow;
+            alerta.FechaLeida = _timeProvider.GetUtcNow().UtcDateTime;
         }
 
         await _db.SaveChangesAsync(cancellationToken);

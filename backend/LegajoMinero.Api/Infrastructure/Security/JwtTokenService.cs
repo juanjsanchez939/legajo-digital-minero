@@ -9,10 +9,12 @@ namespace LegajoMinero.Api.Infrastructure.Security;
 public sealed class JwtTokenService
 {
     private readonly IConfiguration _configuration;
+    private readonly TimeProvider _timeProvider;
 
-    public JwtTokenService(IConfiguration configuration)
+    public JwtTokenService(IConfiguration configuration, TimeProvider timeProvider)
     {
         _configuration = configuration;
+        _timeProvider = timeProvider;
     }
 
     public (string Token, DateTime ExpiresAtUtc) Create(Usuario usuario, int idSesion)
@@ -22,7 +24,8 @@ public sealed class JwtTokenService
         var issuer = _configuration["Jwt:Issuer"] ?? "LegajoMinero";
         var audience = _configuration["Jwt:Audience"] ?? "LegajoMinero";
         var minutes = _configuration.GetValue("Jwt:AccessTokenMinutes", 30);
-        var expiresAt = DateTime.UtcNow.AddMinutes(minutes);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var expiresAt = now.AddMinutes(minutes);
 
         var claims = new List<Claim>
         {
@@ -43,7 +46,7 @@ public sealed class JwtTokenService
             issuer: issuer,
             audience: audience,
             claims: claims,
-            notBefore: DateTime.UtcNow,
+            notBefore: now,
             expires: expiresAt,
             signingCredentials: credentials);
 

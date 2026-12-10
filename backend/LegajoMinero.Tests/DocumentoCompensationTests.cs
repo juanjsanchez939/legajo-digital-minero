@@ -73,6 +73,7 @@ public class DocumentoCompensationTests
         return (new DocumentoCargaService(
             db,
             storage,
+            TimeProvider.System,
             NullLogger<DocumentoCargaService>.Instance), db);
     }
 

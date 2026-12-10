@@ -11,10 +11,12 @@ namespace LegajoMinero.Api.Application.Services;
 public sealed class VerificacionService
 {
     private readonly AppDbContext _db;
+    private readonly TimeProvider _timeProvider;
 
-    public VerificacionService(AppDbContext db)
+    public VerificacionService(AppDbContext db, TimeProvider timeProvider)
     {
         _db = db;
+        _timeProvider = timeProvider;
     }
 
     public Task<VerificacionResponse?> VerificarPorQrAsync(
@@ -43,7 +45,7 @@ public sealed class VerificacionService
         string? ip,
         CancellationToken cancellationToken)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
 
         var usuario = await _db.Usuarios
             .AsNoTracking()
@@ -76,7 +78,7 @@ public sealed class VerificacionService
                 d.Documento.FechaVencimiento))
             .ToList();
 
-        var fechaConsulta = DateTime.UtcNow;
+        var fechaConsulta = _timeProvider.GetUtcNow().UtcDateTime;
 
         _db.Verificaciones.Add(new Verificacion
         {

@@ -13,15 +13,18 @@ public sealed class DocumentoCargaService
 {
     private readonly AppDbContext _db;
     private readonly IAlmacenamientoService _almacenamiento;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<DocumentoCargaService> _logger;
 
     public DocumentoCargaService(
         AppDbContext db,
         IAlmacenamientoService almacenamiento,
+        TimeProvider timeProvider,
         ILogger<DocumentoCargaService> logger)
     {
         _db = db;
         _almacenamiento = almacenamiento;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -32,7 +35,7 @@ public sealed class DocumentoCargaService
         CargarDocumentoRequest request,
         CancellationToken cancellationToken = default)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
 
         var tipo = await _db.TiposDocumento.FirstOrDefaultAsync(
             t => t.IdTipoDocumento == request.IdTipoDocumento && t.Activo,
@@ -94,8 +97,8 @@ public sealed class DocumentoCargaService
                 : request.Descripcion.Trim(),
             TieneVencimiento = request.TieneVencimiento,
             FechaVencimiento = fecha,
-            FechaCarga = DateTime.UtcNow,
-            FechaActualizacion = DateTime.UtcNow,
+            FechaCarga = _timeProvider.GetUtcNow().UtcDateTime,
+            FechaActualizacion = _timeProvider.GetUtcNow().UtcDateTime,
             Estado = SemaforoCalculator.CalcularEstadoDocumento(
                 hoy,
                 request.TieneVencimiento,
@@ -152,7 +155,7 @@ public sealed class DocumentoCargaService
         ReemplazarDocumentoRequest request,
         CancellationToken cancellationToken = default)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
 
         var documento = await _db.Documentos
             .Include(d => d.TipoDocumento)
@@ -235,7 +238,7 @@ public sealed class DocumentoCargaService
             documento.ObservacionRrhh = null;
         }
 
-        documento.FechaActualizacion = DateTime.UtcNow;
+        documento.FechaActualizacion = _timeProvider.GetUtcNow().UtcDateTime;
         documento.Estado = SemaforoCalculator.CalcularEstadoDocumento(
             hoy,
             documento.TieneVencimiento,

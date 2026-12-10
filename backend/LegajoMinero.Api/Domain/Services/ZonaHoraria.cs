@@ -7,6 +7,9 @@ public static class ZonaHoraria
     public static DateOnly Hoy() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, SanJuan));
 
+    public static DateOnly Hoy(TimeProvider timeProvider) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, SanJuan));
+
     private static TimeZoneInfo Resolver()
     {
         try

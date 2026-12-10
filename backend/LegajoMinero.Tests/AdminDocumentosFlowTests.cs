@@ -178,12 +178,12 @@ public class AdminDocumentosFlowTests
 
         await using (var db = new FailOnSecondSaveDbContext(options, encryption))
         {
-            var auditoria = new AuditoriaService(db);
+            var auditoria = new AuditoriaService(db, TimeProvider.System);
             var notificacion = new NotificacionService(
-                db, factory.EmailService, NullLogger<NotificacionService>.Instance);
+                db, factory.EmailService, TimeProvider.System, NullLogger<NotificacionService>.Instance);
             var documentoService = new DocumentoCargaService(
-                db, storage, NullLogger<DocumentoCargaService>.Instance);
-            var legajo = new LegajoService(db, auditoria, notificacion, documentoService);
+                db, storage, TimeProvider.System, NullLogger<DocumentoCargaService>.Instance);
+            var legajo = new LegajoService(db, auditoria, notificacion, documentoService, TimeProvider.System);
 
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 legajo.RevisarDocumentoAsync(documento.IdDocumento, new RevisarDocumentoRequest

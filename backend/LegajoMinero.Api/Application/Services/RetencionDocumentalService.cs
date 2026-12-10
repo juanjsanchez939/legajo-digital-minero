@@ -19,24 +19,27 @@ public sealed class RetencionDocumentalService
     private readonly AppDbContext _db;
     private readonly IAlmacenamientoService _almacenamiento;
     private readonly StorageOptions _storage;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<RetencionDocumentalService> _logger;
 
     public RetencionDocumentalService(
         AppDbContext db,
         IAlmacenamientoService almacenamiento,
         IOptions<StorageOptions> storage,
+        TimeProvider timeProvider,
         ILogger<RetencionDocumentalService> logger)
     {
         _db = db;
         _almacenamiento = almacenamiento;
         _storage = storage.Value;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
     public async Task<RetencionResultado> AplicarAsync(
         CancellationToken cancellationToken = default)
     {
-        var ahora = DateTime.UtcNow;
+        var ahora = _timeProvider.GetUtcNow().UtcDateTime;
         var corteFecha = ahora.AddDays(-DiasRetencion);
         var corteDateOnly = DateOnly.FromDateTime(corteFecha);
 
@@ -94,7 +97,7 @@ public sealed class RetencionDocumentalService
         var archivoDir = Path.Combine(backupsDir, "archivo_historico");
         Directory.CreateDirectory(archivoDir);
 
-        var nombreZip = $"archivo_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.zip";
+        var nombreZip = $"archivo_{_timeProvider.GetUtcNow().UtcDateTime:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.zip";
         var rutaZip = Path.Combine(archivoDir, nombreZip);
         var rutasOriginales = candidatos.ToDictionary(
             d => d.IdDocumento,
@@ -113,7 +116,7 @@ public sealed class RetencionDocumentalService
         foreach (var documento in candidatos)
         {
             documento.RutaArchivo = $"ARCHIVADO_ZIP:{nombreZip}";
-            documento.FechaActualizacion = DateTime.UtcNow;
+            documento.FechaActualizacion = _timeProvider.GetUtcNow().UtcDateTime;
         }
 
         await _db.SaveChangesAsync(cancellationToken);

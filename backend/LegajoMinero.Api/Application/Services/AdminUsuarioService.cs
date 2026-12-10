@@ -13,15 +13,18 @@ public sealed class AdminUsuarioService
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly SesionService _sesiones;
+    private readonly TimeProvider _timeProvider;
 
     public AdminUsuarioService(
         AppDbContext db,
         IPasswordHasher<Usuario> hasher,
-        SesionService sesiones)
+        SesionService sesiones,
+        TimeProvider timeProvider)
     {
         _db = db;
         _hasher = hasher;
         _sesiones = sesiones;
+        _timeProvider = timeProvider;
     }
 
     public async Task<AdminResult<AdminCreadoResponse>> CrearAdminAsync(
@@ -52,8 +55,8 @@ public sealed class AdminUsuarioService
                 : request.Especialidad.Trim(),
             Rol = RolUsuario.ADMINISTRADOR,
             QrToken = Guid.NewGuid(),
-            FechaRegistro = DateTime.UtcNow,
-            ConsentimientoDatosFecha = DateTime.UtcNow,
+            FechaRegistro = _timeProvider.GetUtcNow().UtcDateTime,
+            ConsentimientoDatosFecha = _timeProvider.GetUtcNow().UtcDateTime,
             Activo = true
         };
 

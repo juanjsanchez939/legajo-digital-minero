@@ -13,6 +13,7 @@ public static class DbInitializer
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
+        var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
         var logger = scope.ServiceProvider
             .GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(DbInitializer));
@@ -57,8 +58,8 @@ public static class DbInitializer
             Especialidad = "Recursos Humanos",
             Rol = RolUsuario.ADMINISTRADOR,
             QrToken = Guid.NewGuid(),
-            FechaRegistro = DateTime.UtcNow,
-            ConsentimientoDatosFecha = DateTime.UtcNow,
+            FechaRegistro = timeProvider.GetUtcNow().UtcDateTime,
+            ConsentimientoDatosFecha = timeProvider.GetUtcNow().UtcDateTime,
             Activo = true
         };
 

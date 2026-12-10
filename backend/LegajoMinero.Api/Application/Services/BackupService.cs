@@ -12,6 +12,7 @@ public sealed class BackupService
     private readonly PostgresBackupExecutor _executor;
     private readonly BackupDirectory _directory;
     private readonly BackupWebhookService _webhook;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<BackupService> _logger;
 
     public BackupService(
@@ -19,12 +20,14 @@ public sealed class BackupService
         PostgresBackupExecutor executor,
         BackupDirectory directory,
         BackupWebhookService webhook,
+        TimeProvider timeProvider,
         ILogger<BackupService> logger)
     {
         _db = db;
         _executor = executor;
         _directory = directory;
         _webhook = webhook;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -32,7 +35,7 @@ public sealed class BackupService
         CancellationToken cancellationToken = default)
     {
         var directorio = _directory.Root;
-        var nombreBase = $"legajo_minero_{DateTime.UtcNow:yyyyMMdd_HHmmss}";
+        var nombreBase = $"legajo_minero_{_timeProvider.GetUtcNow().UtcDateTime:yyyyMMdd_HHmmss}";
 
         var ejecucion = await _executor.EjecutarAsync(
             directorio,
@@ -41,7 +44,7 @@ public sealed class BackupService
 
         var backup = new Backup
         {
-            FechaBackup = DateTime.UtcNow,
+            FechaBackup = _timeProvider.GetUtcNow().UtcDateTime,
             TamanoMb = Math.Round(
                 (decimal)ejecucion.TamanoBytes / (1024m * 1024m),
                 2),

@@ -8,17 +8,19 @@ namespace LegajoMinero.Api.Application.Services;
 public sealed class UsuarioService
 {
     private readonly AppDbContext _db;
+    private readonly TimeProvider _timeProvider;
 
-    public UsuarioService(AppDbContext db)
+    public UsuarioService(AppDbContext db, TimeProvider timeProvider)
     {
         _db = db;
+        _timeProvider = timeProvider;
     }
 
     public async Task<DashboardResponse?> GetDashboardAsync(
         int idUsuario,
         CancellationToken cancellationToken = default)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
 
         var usuario = await _db.Usuarios
             .AsNoTracking()
@@ -73,6 +75,6 @@ public sealed class UsuarioService
             estado.Contadores.Faltantes,
             mapeados,
             faltantes,
-            DateTime.UtcNow);
+            _timeProvider.GetUtcNow().UtcDateTime);
     }
 }

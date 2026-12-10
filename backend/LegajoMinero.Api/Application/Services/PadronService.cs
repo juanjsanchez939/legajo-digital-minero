@@ -11,10 +11,12 @@ namespace LegajoMinero.Api.Application.Services;
 public sealed class PadronService
 {
     private readonly AppDbContext _db;
+    private readonly TimeProvider _timeProvider;
 
-    public PadronService(AppDbContext db)
+    public PadronService(AppDbContext db, TimeProvider timeProvider)
     {
         _db = db;
+        _timeProvider = timeProvider;
     }
 
     public async Task<PadronResponse> ListarTrabajadoresAsync(
@@ -57,7 +59,7 @@ public sealed class PadronService
             .Where(t => t.Activo)
             .ToListAsync(cancellationToken);
 
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
         var items = usuariosPaginados
             .Select(u => CalcularYMappear(u, tipos, hoy))
             .ToList();
@@ -105,7 +107,7 @@ public sealed class PadronService
             .Where(t => t.Activo)
             .ToListAsync(cancellationToken);
 
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
         var calculados = usuarios
             .Select(u => Calcular(u, tipos, hoy))
             .ToList();
@@ -143,7 +145,7 @@ public sealed class PadronService
 
         return new CsvFileResponse(
             contenido,
-            $"padron_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
+            $"padron_{_timeProvider.GetUtcNow().UtcDateTime:yyyyMMdd_HHmmss}.csv");
     }
 
     private async Task<PadronMetricasResponse> CalcularMetricasAsync(
@@ -168,7 +170,7 @@ public sealed class PadronService
             .Include(u => u.Documentos)
             .ToListAsync(cancellationToken);
 
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
         var semaforos = usuarios
             .Select(u => LegajoCalculator.Calcular(hoy, u.Activo, tipos, u.Documentos.ToList()).Semaforo)
             .ToList();

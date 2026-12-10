@@ -18,6 +18,7 @@ public sealed class AuthService
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly JwtTokenService _jwt;
     private readonly SesionService _sesiones;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -25,12 +26,14 @@ public sealed class AuthService
         IPasswordHasher<Usuario> hasher,
         JwtTokenService jwt,
         SesionService sesiones,
+        TimeProvider timeProvider,
         ILogger<AuthService> logger)
     {
         _db = db;
         _hasher = hasher;
         _jwt = jwt;
         _sesiones = sesiones;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -70,8 +73,8 @@ public sealed class AuthService
                 : request.Especialidad.Trim(),
             Rol = RolUsuario.TRABAJADOR,
             QrToken = Guid.NewGuid(),
-            FechaRegistro = DateTime.UtcNow,
-            ConsentimientoDatosFecha = DateTime.UtcNow,
+            FechaRegistro = _timeProvider.GetUtcNow().UtcDateTime,
+            ConsentimientoDatosFecha = _timeProvider.GetUtcNow().UtcDateTime,
             Activo = true
         };
 
@@ -110,7 +113,7 @@ public sealed class AuthService
             return AuthResult.Fail(401, "Correo o contraseña incorrectos.", "No autorizado");
         }
 
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         if (usuario.BloqueadoHasta is { } blockedUntil && blockedUntil > now)
         {
@@ -185,7 +188,7 @@ public sealed class AuthService
             .Include(s => s.Usuario)
             .FirstOrDefaultAsync(s => s.RefreshTokenHash == hash, cancellationToken);
 
-        if (sesion is null || !sesion.Activa || sesion.FechaExpiracion <= DateTime.UtcNow)
+        if (sesion is null || !sesion.Activa || sesion.FechaExpiracion <= _timeProvider.GetUtcNow().UtcDateTime)
         {
             return AuthResult.Fail(
                 401,
@@ -199,7 +202,7 @@ public sealed class AuthService
         }
 
         sesion.Activa = false;
-        sesion.FechaCierre = DateTime.UtcNow;
+        sesion.FechaCierre = _timeProvider.GetUtcNow().UtcDateTime;
 
         var (newSession, refreshToken) = await _sesiones.CrearAsync(
             sesion.Usuario,
@@ -221,7 +224,7 @@ public sealed class AuthService
         if (sesion is not null)
         {
             sesion.Activa = false;
-            sesion.FechaCierre = DateTime.UtcNow;
+            sesion.FechaCierre = _timeProvider.GetUtcNow().UtcDateTime;
             await _db.SaveChangesAsync(cancellationToken);
         }
 

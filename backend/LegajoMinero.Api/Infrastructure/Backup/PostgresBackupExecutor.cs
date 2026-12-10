@@ -22,17 +22,20 @@ public sealed class PostgresBackupExecutor
     private readonly AppDbContext _db;
     private readonly IConfiguration _configuration;
     private readonly BackupOptions _options;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<PostgresBackupExecutor> _logger;
 
     public PostgresBackupExecutor(
         AppDbContext db,
         IConfiguration configuration,
         IOptions<BackupOptions> options,
+        TimeProvider timeProvider,
         ILogger<PostgresBackupExecutor> logger)
     {
         _db = db;
         _configuration = configuration;
         _options = options.Value;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -124,7 +127,7 @@ public sealed class PostgresBackupExecutor
         {
             var snapshot = new
             {
-                generadoEn = DateTime.UtcNow,
+                generadoEn = _timeProvider.GetUtcNow().UtcDateTime,
                 usuarios = await _db.Usuarios.AsNoTracking()
                     .Select(u => new
                     {

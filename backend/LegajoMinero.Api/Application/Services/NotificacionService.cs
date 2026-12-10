@@ -10,15 +10,18 @@ public sealed class NotificacionService
 {
     private readonly AppDbContext _db;
     private readonly IEmailService _email;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<NotificacionService> _logger;
 
     public NotificacionService(
         AppDbContext db,
         IEmailService email,
+        TimeProvider timeProvider,
         ILogger<NotificacionService> logger)
     {
         _db = db;
         _email = email;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -43,7 +46,7 @@ public sealed class NotificacionService
             Origen = origen,
             DiasAnticipacion = diasAnticipacion,
             Mensaje = mensaje,
-            FechaEnvio = DateTime.UtcNow,
+            FechaEnvio = _timeProvider.GetUtcNow().UtcDateTime,
             Enviada = true
         };
 
@@ -59,7 +62,7 @@ public sealed class NotificacionService
                 Origen = origen,
                 DiasAnticipacion = diasAnticipacion,
                 Mensaje = mensaje,
-                FechaEnvio = DateTime.UtcNow,
+                FechaEnvio = _timeProvider.GetUtcNow().UtcDateTime,
                 Enviada = true
             });
 

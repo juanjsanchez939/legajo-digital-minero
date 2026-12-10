@@ -12,17 +12,20 @@ public sealed class LegajoService
     private readonly AuditoriaService _auditoria;
     private readonly NotificacionService _notificacion;
     private readonly DocumentoCargaService _carga;
+    private readonly TimeProvider _timeProvider;
 
     public LegajoService(
         AppDbContext db,
         AuditoriaService auditoria,
         NotificacionService notificacion,
-        DocumentoCargaService carga)
+        DocumentoCargaService carga,
+        TimeProvider timeProvider)
     {
         _db = db;
         _auditoria = auditoria;
         _notificacion = notificacion;
         _carga = carga;
+        _timeProvider = timeProvider;
     }
 
     public async Task<AdminResult<LegajoDetalleResponse>> ObtenerLegajoAsync(
@@ -31,7 +34,7 @@ public sealed class LegajoService
         string? ip,
         CancellationToken cancellationToken = default)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
 
         var usuario = await _db.Usuarios
             .AsNoTracking()

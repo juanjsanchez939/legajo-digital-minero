@@ -16,22 +16,25 @@ public sealed class AlertaVencimientoService
 
     private readonly AppDbContext _db;
     private readonly NotificacionService _notificacion;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<AlertaVencimientoService> _logger;
 
     public AlertaVencimientoService(
         AppDbContext db,
         NotificacionService notificacion,
+        TimeProvider timeProvider,
         ILogger<AlertaVencimientoService> logger)
     {
         _db = db;
         _notificacion = notificacion;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
     public async Task<AlertaJobResultado> EjecutarAsync(
         CancellationToken cancellationToken = default)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
         var actualizados = 0;
         var creadas = 0;
         var emails = 0;

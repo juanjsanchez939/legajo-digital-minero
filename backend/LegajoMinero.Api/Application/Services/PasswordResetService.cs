@@ -15,6 +15,7 @@ public sealed class PasswordResetService
     private readonly IEmailService _email;
     private readonly IConfiguration _configuration;
     private readonly SesionService _sesiones;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<PasswordResetService> _logger;
 
     public PasswordResetService(
@@ -23,6 +24,7 @@ public sealed class PasswordResetService
         IEmailService email,
         IConfiguration configuration,
         SesionService sesiones,
+        TimeProvider timeProvider,
         ILogger<PasswordResetService> logger)
     {
         _db = db;
@@ -30,6 +32,7 @@ public sealed class PasswordResetService
         _email = email;
         _configuration = configuration;
         _sesiones = sesiones;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -49,7 +52,7 @@ public sealed class PasswordResetService
 
         var token = RefreshTokenGenerator.Generate();
         usuario.TokenRecuperacionHash = RefreshTokenGenerator.Hash(token);
-        usuario.TokenRecuperacionExpira = DateTime.UtcNow.AddHours(1);
+        usuario.TokenRecuperacionExpira = _timeProvider.GetUtcNow().UtcDateTime.AddHours(1);
         await _db.SaveChangesAsync(cancellationToken);
 
         var baseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:5173").TrimEnd('/');
@@ -69,7 +72,7 @@ public sealed class PasswordResetService
 
         if (usuario is null
             || usuario.TokenRecuperacionExpira is null
-            || usuario.TokenRecuperacionExpira <= DateTime.UtcNow)
+            || usuario.TokenRecuperacionExpira <= _timeProvider.GetUtcNow().UtcDateTime)
         {
             return new OperationResult(
                 400,

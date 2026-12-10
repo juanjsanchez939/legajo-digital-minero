@@ -9,10 +9,12 @@ namespace LegajoMinero.Api.Application.Services;
 public sealed class AuditoriaService
 {
     private readonly AppDbContext _db;
+    private readonly TimeProvider _timeProvider;
 
-    public AuditoriaService(AppDbContext db)
+    public AuditoriaService(AppDbContext db, TimeProvider timeProvider)
     {
         _db = db;
+        _timeProvider = timeProvider;
     }
 
     public async Task RegistrarAccesoRrhhAsync(
@@ -22,7 +24,7 @@ public sealed class AuditoriaService
         string? ip,
         CancellationToken cancellationToken = default)
     {
-        var hoy = ZonaHoraria.Hoy();
+        var hoy = ZonaHoraria.Hoy(_timeProvider);
 
         var usuario = await _db.Usuarios
             .AsNoTracking()
@@ -54,7 +56,7 @@ public sealed class AuditoriaService
             Metodo = MetodoVerificacion.PANEL_RRHH,
             IpVerificador = ip,
             EstadoVerificado = estado.Semaforo,
-            FechaVerificacion = DateTime.UtcNow
+            FechaVerificacion = _timeProvider.GetUtcNow().UtcDateTime
         });
 
         await _db.SaveChangesAsync(cancellationToken);
