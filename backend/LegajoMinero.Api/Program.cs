@@ -74,6 +74,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddScoped<NotificacionService>();
 builder.Services.AddScoped<TipoDocumentoService>();
 builder.Services.AddScoped<DocumentoService>();

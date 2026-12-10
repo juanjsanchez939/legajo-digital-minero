@@ -17,7 +17,6 @@ public sealed class AuthService
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly JwtTokenService _jwt;
-    private readonly IEmailService _email;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AuthService> _logger;
 
@@ -25,14 +24,12 @@ public sealed class AuthService
         AppDbContext db,
         IPasswordHasher<Usuario> hasher,
         JwtTokenService jwt,
-        IEmailService email,
         IConfiguration configuration,
         ILogger<AuthService> logger)
     {
         _db = db;
         _hasher = hasher;
         _jwt = jwt;
-        _email = email;
         _configuration = configuration;
         _logger = logger;
     }
@@ -51,7 +48,7 @@ public sealed class AuthService
                 "Consentimiento requerido");
         }
 
-        var email = NormalizeEmail(request.Email);
+        var email = EmailNormalizer.Normalize(request.Email);
         var dni = request.Dni.Trim();
 
         if (await _db.Usuarios.AnyAsync(u => u.Email == email || u.Dni == dni, cancellationToken))
@@ -105,7 +102,7 @@ public sealed class AuthService
         string? device,
         CancellationToken cancellationToken = default)
     {
-        var email = NormalizeEmail(request.Email);
+        var email = EmailNormalizer.Normalize(request.Email);
         var usuario = await _db.Usuarios.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
         if (usuario is null)
@@ -231,72 +228,6 @@ public sealed class AuthService
         return new OperationResult(204);
     }
 
-    public async Task RequestPasswordResetAsync(
-        ForgotPasswordRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        var email = NormalizeEmail(request.Email);
-        var usuario = await _db.Usuarios
-            .FirstOrDefaultAsync(u => u.Email == email && u.Activo, cancellationToken);
-
-        if (usuario is null)
-        {
-            // No revelar si el correo existe.
-            return;
-        }
-
-        var token = RefreshTokenGenerator.Generate();
-        usuario.TokenRecuperacionHash = RefreshTokenGenerator.Hash(token);
-        usuario.TokenRecuperacionExpira = DateTime.UtcNow.AddHours(1);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        var baseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:5173").TrimEnd('/');
-        var link = $"{baseUrl}/restablecer?token={Uri.EscapeDataString(token)}";
-        await _email.SendPasswordResetAsync(usuario.Email, link, cancellationToken);
-
-        _logger.LogInformation("Solicitud de recuperación para {Email}", usuario.Email);
-    }
-
-    public async Task<OperationResult> ResetPasswordAsync(
-        ResetPasswordRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        var hash = RefreshTokenGenerator.Hash(request.Token);
-        var usuario = await _db.Usuarios
-            .FirstOrDefaultAsync(u => u.TokenRecuperacionHash == hash, cancellationToken);
-
-        if (usuario is null
-            || usuario.TokenRecuperacionExpira is null
-            || usuario.TokenRecuperacionExpira <= DateTime.UtcNow)
-        {
-            return new OperationResult(
-                400,
-                "Token inválido",
-                "El enlace de recuperación es inválido o expiró.");
-        }
-
-        usuario.ContrasenaHash = _hasher.HashPassword(usuario, request.NuevaContrasena);
-        usuario.TokenRecuperacionHash = null;
-        usuario.TokenRecuperacionExpira = null;
-        usuario.IntentosFallidos = 0;
-        usuario.BloqueadoHasta = null;
-
-        var sesiones = await _db.Sesiones
-            .Where(s => s.IdUsuario == usuario.IdUsuario && s.Activa)
-            .ToListAsync(cancellationToken);
-
-        foreach (var sesion in sesiones)
-        {
-            sesion.Activa = false;
-            sesion.FechaCierre = DateTime.UtcNow;
-        }
-
-        await _db.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("Contraseña restablecida para {Email}", usuario.Email);
-
-        return new OperationResult(204);
-    }
-
     private async Task<(Sesion Sesion, string RefreshToken)> CreateSessionAsync(
         Usuario usuario,
         string? ip,
@@ -341,6 +272,4 @@ public sealed class AuthService
                 usuario.FotoPerfilUrl,
                 usuario.Activo));
     }
-
-    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

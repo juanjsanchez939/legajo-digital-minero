@@ -11,10 +11,12 @@ namespace LegajoMinero.Api.Controllers;
 public sealed class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private readonly PasswordResetService _passwordReset;
 
-    public AuthController(AuthService authService)
+    public AuthController(AuthService authService, PasswordResetService passwordReset)
     {
         _authService = authService;
+        _passwordReset = passwordReset;
     }
 
     [HttpPost("registrar")]
@@ -78,7 +80,7 @@ public sealed class AuthController : ControllerBase
         [FromBody] ForgotPasswordRequest request,
         CancellationToken cancellationToken)
     {
-        await _authService.RequestPasswordResetAsync(request, cancellationToken);
+        await _passwordReset.RequestPasswordResetAsync(request, cancellationToken);
         return Accepted();
     }
 
@@ -88,7 +90,7 @@ public sealed class AuthController : ControllerBase
         [FromBody] ResetPasswordRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await _authService.ResetPasswordAsync(request, cancellationToken);
+        var result = await _passwordReset.ResetPasswordAsync(request, cancellationToken);
         return ToActionResult(result);
     }
 
