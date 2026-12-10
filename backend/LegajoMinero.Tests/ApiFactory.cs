@@ -7,8 +7,28 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using System.Net;
 
 namespace LegajoMinero.Tests;
+
+public sealed class RecordingHttpMessageHandler : HttpMessageHandler
+{
+    public HttpRequestMessage? LastRequest { get; private set; }
+    public string? LastContent { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        LastRequest = request;
+        if (request.Content is not null)
+        {
+            LastContent = await request.Content.ReadAsStringAsync(cancellationToken);
+        }
+
+        return new HttpResponseMessage(HttpStatusCode.OK);
+    }
+}
 
 public sealed class TestEmailService : IEmailService
 {
@@ -56,6 +76,10 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     public TestEmailService EmailService { get; } = new();
 
+    public RecordingHttpMessageHandler BackupWebhookHandler { get; } = new();
+
+    public string? ExternalBackupWebhookUrl { get; set; }
+
     private string ConnectionString =>
         $"Host=localhost;Port=5433;Database={_databaseName};Username=postgres;Password=postgres";
 
@@ -73,12 +97,19 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Storage:DocumentsPath", _storagePath);
         builder.UseSetting("Storage:BackupsPath", _backupsPath);
         builder.UseSetting("Backup:PgDumpPath", "pg_dump-inexistente");
+        if (ExternalBackupWebhookUrl is not null)
+        {
+            builder.UseSetting("Backup:ExternalBackupWebhookUrl", ExternalBackupWebhookUrl);
+        }
+
         builder.UseSetting("Alertas:BackgroundEnabled", "false");
 
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IEmailService>();
             services.AddSingleton<IEmailService>(EmailService);
+            services.AddHttpClient("backup")
+                .ConfigurePrimaryHttpMessageHandler(() => BackupWebhookHandler);
         });
     }
 

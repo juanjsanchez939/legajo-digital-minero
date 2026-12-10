@@ -41,6 +41,15 @@ public sealed class AlertaVencimientoBackgroundService : BackgroundService
                     "Job de alertas completado: {Alertas} alertas, {Documentos} documentos actualizados.",
                     resultado.AlertasCreadas,
                     resultado.DocumentosActualizados);
+
+                var retencion = scope.ServiceProvider.GetRequiredService<RetencionDocumentalService>();
+                var archivados = await retencion.AplicarAsync(stoppingToken);
+                if (archivados.DocumentosArchivados > 0)
+                {
+                    _logger.LogInformation(
+                        "Retención documental: {Cantidad} documentos archivados.",
+                        archivados.DocumentosArchivados);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

@@ -1,4 +1,5 @@
-﻿using LegajoMinero.Api.Application.DTOs;
+using System.Globalization;
+using LegajoMinero.Api.Application.DTOs;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Infrastructure.BackupTools;
@@ -12,17 +13,20 @@ public sealed class BackupService
     private readonly AppDbContext _db;
     private readonly PostgresBackupExecutor _executor;
     private readonly IConfiguration _configuration;
+    private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<BackupService> _logger;
 
     public BackupService(
         AppDbContext db,
         PostgresBackupExecutor executor,
         IConfiguration configuration,
+        IHttpClientFactory httpClientFactory,
         ILogger<BackupService> logger)
     {
         _db = db;
         _executor = executor;
         _configuration = configuration;
+        _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
 
@@ -53,11 +57,16 @@ public sealed class BackupService
 
         if (!ejecucion.Exitoso)
         {
-            _logger.LogError("FallÃ³ el backup: {Error}", ejecucion.Error);
+            _logger.LogError("Falló el backup: {Error}", ejecucion.Error);
             return AdminResult<BackupResponse>.Fail(
                 500,
                 ejecucion.Error ?? "No se pudo generar el backup.",
                 "Backup fallido");
+        }
+
+        if (!string.IsNullOrWhiteSpace(ejecucion.RutaAbsoluta))
+        {
+            await EnviarWebhookAsync(backup, ejecucion.RutaAbsoluta, cancellationToken);
         }
 
         return AdminResult<BackupResponse>.Ok(Map(backup));
@@ -94,8 +103,8 @@ public sealed class BackupService
         {
             return AdminResult<ArchivoDescarga>.Fail(
                 400,
-                "La ubicaciÃ³n del backup no es vÃ¡lida.",
-                "Backup invÃ¡lido");
+                "La ubicación del backup no es válida.",
+                "Backup inválido");
         }
 
         var ruta = Path.Combine(ObtenerDirectorio(), nombre);
@@ -103,7 +112,7 @@ public sealed class BackupService
         {
             return AdminResult<ArchivoDescarga>.Fail(
                 404,
-                "El archivo del backup no estÃ¡ disponible.",
+                "El archivo del backup no está disponible.",
                 "Archivo no encontrado");
         }
 
@@ -143,7 +152,45 @@ public sealed class BackupService
 
         return validacion.Ok
             ? new OperationResult(200)
-            : new OperationResult(400, "Backup invÃ¡lido", validacion.Error);
+            : new OperationResult(400, "Backup inválido", validacion.Error);
+    }
+
+    private async Task EnviarWebhookAsync(
+        Backup backup,
+        string rutaAbsoluta,
+        CancellationToken cancellationToken)
+    {
+        var url = _configuration["Backup:ExternalBackupWebhookUrl"];
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        try
+        {
+            using var client = _httpClientFactory.CreateClient("backup");
+            client.Timeout = TimeSpan.FromSeconds(30);
+
+            using var form = new MultipartFormDataContent();
+            await using var stream = File.OpenRead(rutaAbsoluta);
+            form.Add(new StreamContent(stream), "archivo", Path.GetFileName(rutaAbsoluta));
+            form.Add(new StringContent(backup.UbicacionUrl), "nombre");
+            form.Add(new StringContent(
+                backup.TamanoMb.ToString(CultureInfo.InvariantCulture)), "tamanoMb");
+            form.Add(new StringContent(backup.FechaBackup.ToString("O")), "fecha");
+
+            using var response = await client.PostAsync(url, form, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning(
+                    "El webhook de backups respondió {StatusCode}.",
+                    (int)response.StatusCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo enviar el backup al webhook externo.");
+        }
     }
 
     private string ObtenerDirectorio()

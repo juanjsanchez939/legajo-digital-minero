@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using LegajoMinero.Api.Application.Interfaces;
@@ -38,7 +38,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("Falta la configuraciÃ³n Jwt:Key.");
+    ?? throw new InvalidOperationException("Falta la configuración Jwt:Key.");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -70,6 +70,8 @@ builder.Services.AddScoped<AlertaService>();
 builder.Services.AddScoped<AlertaVencimientoService>();
 builder.Services.AddScoped<PostgresBackupExecutor>();
 builder.Services.AddScoped<BackupService>();
+builder.Services.AddScoped<RetencionDocumentalService>();
+builder.Services.AddHttpClient("backup");
 builder.Services.AddHostedService<AlertaVencimientoBackgroundService>();
 builder.Services.AddSingleton<JwtTokenService>();
 if (string.Equals(
@@ -145,7 +147,7 @@ if (app.Configuration.GetValue("Database:AutoMigrate", true))
     await DbInitializer.InitializeAsync(app.Services);
 }
 
-// Debe ir antes del rate limiter para que la particiÃ³n use la IP real del cliente.
+// Debe ir antes del rate limiter para que la partición use la IP real del cliente.
 app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
@@ -175,5 +177,5 @@ app.MapGet("/", () => Results.Ok(new
 
 app.Run();
 
-// Expuesto para WebApplicationFactory en los tests de integraciÃ³n.
+// Expuesto para WebApplicationFactory en los tests de integración.
 public partial class Program { }
