@@ -1,10 +1,12 @@
 using System.Globalization;
 using LegajoMinero.Api.Application.DTOs;
+using LegajoMinero.Api.Application.Options;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Infrastructure.BackupTools;
 using LegajoMinero.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace LegajoMinero.Api.Application.Services;
 
@@ -12,20 +14,23 @@ public sealed class BackupService
 {
     private readonly AppDbContext _db;
     private readonly PostgresBackupExecutor _executor;
-    private readonly IConfiguration _configuration;
+    private readonly StorageOptions _storage;
+    private readonly BackupOptions _backup;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<BackupService> _logger;
 
     public BackupService(
         AppDbContext db,
         PostgresBackupExecutor executor,
-        IConfiguration configuration,
+        IOptions<StorageOptions> storage,
+        IOptions<BackupOptions> backup,
         IHttpClientFactory httpClientFactory,
         ILogger<BackupService> logger)
     {
         _db = db;
         _executor = executor;
-        _configuration = configuration;
+        _storage = storage.Value;
+        _backup = backup.Value;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
@@ -76,6 +81,7 @@ public sealed class BackupService
         CancellationToken cancellationToken = default)
     {
         var backups = await _db.Backups
+            .AsNoTracking()
             .OrderByDescending(b => b.FechaBackup)
             .ToListAsync(cancellationToken);
 
@@ -241,7 +247,7 @@ public sealed class BackupService
         string rutaAbsoluta,
         CancellationToken cancellationToken)
     {
-        var url = _configuration["Backup:ExternalBackupWebhookUrl"];
+        var url = _backup.ExternalBackupWebhookUrl;
         if (string.IsNullOrWhiteSpace(url))
         {
             return;
@@ -276,7 +282,7 @@ public sealed class BackupService
 
     private string ObtenerDirectorio()
     {
-        var configurado = _configuration["Storage:BackupsPath"] ?? "./storage/backups";
+        var configurado = _storage.BackupsPath;
         var directorio = Path.GetFullPath(configurado);
         Directory.CreateDirectory(directorio);
         return directorio;

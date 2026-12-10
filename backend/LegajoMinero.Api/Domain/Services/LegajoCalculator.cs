@@ -65,7 +65,7 @@ public static class LegajoCalculator
             faltantes.Count);
 
         return new LegajoEstado(
-            Enum.Parse<EstadoVerificado>(semaforo.Semaforo),
+            semaforo.Semaforo,
             semaforo.Motivo,
             contadores,
             faltantes,

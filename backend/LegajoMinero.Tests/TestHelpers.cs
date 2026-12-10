@@ -4,13 +4,40 @@ using LegajoMinero.Api.Application.DTOs;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Infrastructure.Data;
+using LegajoMinero.Api.Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LegajoMinero.Tests;
 
 public static class TestHelpers
 {
+    private sealed class ScopedDbContext : AppDbContext
+    {
+        private readonly IServiceScope _scope;
+
+        public ScopedDbContext(
+            DbContextOptions<AppDbContext> options,
+            AesEncryptionService encryption,
+            IServiceScope scope)
+            : base(options, encryption)
+        {
+            _scope = scope;
+        }
+
+        public override void Dispose()
+        {
+            base.Dispose();
+            _scope.Dispose();
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            await base.DisposeAsync();
+            _scope.Dispose();
+        }
+    }
     public const string AdminEmail = "admin-test@legajo.test";
     public const string AdminPassword = "AdminTest123!";
 
@@ -119,6 +146,23 @@ public static class TestHelpers
         return tipo;
     }
 
+    public static MultipartFormDataContent DocumentoForm(
+        int idTipoDocumento,
+        string fechaVencimiento,
+        byte[] bytes,
+        string nombreArchivo,
+        string mime)
+    {
+        var form = new MultipartFormDataContent();
+        form.Add(new StringContent(idTipoDocumento.ToString()), "idTipoDocumento");
+        form.Add(new StringContent("true"), "tieneVencimiento");
+        form.Add(new StringContent(fechaVencimiento), "fechaVencimiento");
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue(mime);
+        form.Add(file, "archivo", nombreArchivo);
+        return form;
+    }
+
     public static Usuario SeedWorker(
         this ApiFactory factory,
         string dni,
@@ -185,6 +229,8 @@ public static class TestHelpers
     public static AppDbContext GetDbContext(this ApiFactory factory)
     {
         var scope = factory.Services.CreateScope();
-        return scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>();
+        var encryption = scope.ServiceProvider.GetRequiredService<AesEncryptionService>();
+        return new ScopedDbContext(options, encryption, scope);
     }
 }

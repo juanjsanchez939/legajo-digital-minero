@@ -1,5 +1,7 @@
 using LegajoMinero.Api.Application.Interfaces;
+using LegajoMinero.Api.Application.Options;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace LegajoMinero.Api.Infrastructure.Storage;
 
@@ -9,11 +11,11 @@ public sealed class AlmacenamientoService : IAlmacenamientoService
     private readonly ILogger<AlmacenamientoService> _logger;
 
     public AlmacenamientoService(
-        IConfiguration configuration,
+        IOptions<StorageOptions> options,
         ILogger<AlmacenamientoService> logger)
     {
         _logger = logger;
-        _root = ResolverRaiz(configuration["Storage:DocumentsPath"]);
+        _root = ResolverRaiz(options.Value.DocumentsPath);
     }
 
     public async Task<ArchivoGuardado> GuardarAsync(

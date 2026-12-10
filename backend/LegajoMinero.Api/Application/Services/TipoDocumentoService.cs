@@ -18,6 +18,7 @@ public sealed class TipoDocumentoService
         CancellationToken cancellationToken = default)
     {
         return await _db.TiposDocumento
+            .AsNoTracking()
             .Where(t => t.Activo)
             .OrderBy(t => t.Nombre)
             .Select(t => new TipoDocumentoResponse(

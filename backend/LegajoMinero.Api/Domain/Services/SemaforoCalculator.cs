@@ -3,13 +3,13 @@ using LegajoMinero.Api.Domain.Enums;
 
 namespace LegajoMinero.Api.Domain.Services;
 
-public sealed record SemaforoResultado(string Semaforo, string? Motivo);
+public sealed record SemaforoResultado(EstadoVerificado Semaforo, string? Motivo);
 
 public static class SemaforoCalculator
 {
-    public const string Rojo = "ROJO";
-    public const string Amarillo = "AMARILLO";
-    public const string Verde = "VERDE";
+    public const EstadoVerificado Rojo = EstadoVerificado.ROJO;
+    public const EstadoVerificado Amarillo = EstadoVerificado.AMARILLO;
+    public const EstadoVerificado Verde = EstadoVerificado.VERDE;
 
     public const string MotivoInactivo = "TRABAJADOR INACTIVO / NO HABILITADO";
     public const string MotivoFaltantes = "FALTAN DOCUMENTOS OBLIGATORIOS";

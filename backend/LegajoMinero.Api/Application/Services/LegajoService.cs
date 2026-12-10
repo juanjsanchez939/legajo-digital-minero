@@ -34,6 +34,7 @@ public sealed class LegajoService
         var hoy = ZonaHoraria.Hoy();
 
         var usuario = await _db.Usuarios
+            .AsNoTracking()
             .Include(u => u.Documentos)
                 .ThenInclude(d => d.TipoDocumento)
             .FirstOrDefaultAsync(u => u.IdUsuario == idUsuario, cancellationToken);
@@ -47,6 +48,7 @@ public sealed class LegajoService
         }
 
         var tipos = await _db.TiposDocumento
+            .AsNoTracking()
             .Where(t => t.Activo)
             .OrderBy(t => t.Nombre)
             .ToListAsync(cancellationToken);
@@ -80,6 +82,7 @@ public sealed class LegajoService
             .ToList();
 
         var verificaciones = await _db.Verificaciones
+            .AsNoTracking()
             .Where(v => v.IdUsuario == idUsuario)
             .Include(v => v.Documento)
             .Include(v => v.VerificadorUsuario)
@@ -130,12 +133,7 @@ public sealed class LegajoService
         RevisarDocumentoRequest request,
         CancellationToken cancellationToken = default)
     {
-        var estado = request.EstadoRevision.Trim().ToUpperInvariant() switch
-        {
-            "VALIDADO" => EstadoRevision.VALIDADO,
-            "OBSERVADO" => EstadoRevision.OBSERVADO,
-            _ => (EstadoRevision?)null
-        };
+        var estado = request.EstadoRevision;
 
         if (estado is null)
         {

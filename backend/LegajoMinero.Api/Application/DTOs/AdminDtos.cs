@@ -1,10 +1,13 @@
+using System.ComponentModel.DataAnnotations;
+using LegajoMinero.Api.Domain.Enums;
+
 namespace LegajoMinero.Api.Application.DTOs;
 
 public sealed class PadronQuery
 {
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 25;
-    public string? EstadoSemaforo { get; set; }
+    public EstadoVerificado? EstadoSemaforo { get; set; }
     public string? Busqueda { get; set; }
     public bool? Activo { get; set; }
 }
@@ -75,28 +78,28 @@ public sealed record LegajoDetalleResponse(
 
 public sealed class CrearAdminRequest
 {
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.StringLength(100)]
+    [Required]
+    [StringLength(100)]
     public string NombreCompleto { get; set; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.StringLength(20)]
+    [Required]
+    [StringLength(20)]
     public string Dni { get; set; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.EmailAddress]
-    [System.ComponentModel.DataAnnotations.StringLength(100)]
+    [Required]
+    [EmailAddress]
+    [StringLength(100)]
     public string Email { get; set; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.StringLength(30)]
+    [Required]
+    [StringLength(30)]
     public string Telefono { get; set; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.StringLength(50)]
+    [StringLength(50)]
     public string? Especialidad { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    [System.ComponentModel.DataAnnotations.MinLength(8)]
+    [Required]
+    [MinLength(8)]
     public string Contrasena { get; set; } = string.Empty;
 }
 
@@ -104,8 +107,8 @@ public sealed record AdminCreadoResponse(int IdUsuario, string Email, string Rol
 
 public sealed class CambiarRolRequest
 {
-    [System.ComponentModel.DataAnnotations.Required]
-    public string Rol { get; set; } = string.Empty;
+    [Required]
+    public RolUsuario? Rol { get; set; }
 }
 
 public sealed class CambiarEstadoLaboralRequest

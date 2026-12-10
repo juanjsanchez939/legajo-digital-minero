@@ -1,7 +1,9 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using LegajoMinero.Api.Application.Interfaces;
+using LegajoMinero.Api.Application.Options;
 using LegajoMinero.Api.Application.Services;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Infrastructure.Data;
@@ -16,15 +18,29 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddOptions<StorageOptions>()
+    .Bind(builder.Configuration.GetSection("Storage"))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.DocumentsPath), "Storage:DocumentsPath es obligatorio.")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.BackupsPath), "Storage:BackupsPath es obligatorio.")
+    .ValidateOnStart();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.Configure<BackupOptions>(builder.Configuration.GetSection("Backup"));
+builder.Services.AddOptions<AlertOptions>()
+    .Bind(builder.Configuration.GetSection("Alertas"))
+    .Validate(o => o.IntervaloHoras > 0, "Alertas:IntervaloHoras debe ser mayor a cero.")
+    .ValidateOnStart();
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();

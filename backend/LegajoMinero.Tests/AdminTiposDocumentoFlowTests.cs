@@ -7,17 +7,12 @@ namespace LegajoMinero.Tests;
 
 public class AdminTiposDocumentoFlowTests
 {
-    private static MultipartFormDataContent Form(int idTipo, byte[] bytes, string nombre = "delegado.pdf")
-    {
-        var form = new MultipartFormDataContent();
-        form.Add(new StringContent(idTipo.ToString()), "idTipoDocumento");
-        form.Add(new StringContent("true"), "tieneVencimiento");
-        form.Add(new StringContent("2027-01-01"), "fechaVencimiento");
-        var file = new ByteArrayContent(bytes);
-        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-        form.Add(file, "archivo", nombre);
-        return form;
-    }
+    private static MultipartFormDataContent Form(
+        int idTipo,
+        byte[] bytes,
+        string nombre = "delegado.pdf") =>
+        TestHelpers.DocumentoForm(
+            idTipo, "2027-01-01", bytes, nombre, "application/pdf");
 
     [Fact]
     public async Task Admin_ActualizaDocumentoDelegadoExistente()

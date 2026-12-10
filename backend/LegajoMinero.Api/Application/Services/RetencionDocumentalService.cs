@@ -1,10 +1,12 @@
 using System.IO.Compression;
 using LegajoMinero.Api.Application.Interfaces;
+using LegajoMinero.Api.Application.Options;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Domain.Services;
 using LegajoMinero.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace LegajoMinero.Api.Application.Services;
 
@@ -16,18 +18,18 @@ public sealed class RetencionDocumentalService
 
     private readonly AppDbContext _db;
     private readonly IAlmacenamientoService _almacenamiento;
-    private readonly IConfiguration _configuration;
+    private readonly StorageOptions _storage;
     private readonly ILogger<RetencionDocumentalService> _logger;
 
     public RetencionDocumentalService(
         AppDbContext db,
         IAlmacenamientoService almacenamiento,
-        IConfiguration configuration,
+        IOptions<StorageOptions> storage,
         ILogger<RetencionDocumentalService> logger)
     {
         _db = db;
         _almacenamiento = almacenamiento;
-        _configuration = configuration;
+        _storage = storage.Value;
         _logger = logger;
     }
 
@@ -88,8 +90,7 @@ public sealed class RetencionDocumentalService
             return new RetencionResultado(0, null);
         }
 
-        var backupsDir = Path.GetFullPath(
-            _configuration["Storage:BackupsPath"] ?? "./storage/backups");
+        var backupsDir = Path.GetFullPath(_storage.BackupsPath);
         var archivoDir = Path.Combine(backupsDir, "archivo_historico");
         Directory.CreateDirectory(archivoDir);
 

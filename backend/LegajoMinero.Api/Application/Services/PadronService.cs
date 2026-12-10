@@ -81,11 +81,13 @@ public sealed class PadronService
     {
         var hoy = ZonaHoraria.Hoy();
         var tipos = await _db.TiposDocumento
+            .AsNoTracking()
             .Where(t => t.Activo)
             .OrderBy(t => t.Nombre)
             .ToListAsync(cancellationToken);
 
         var trabajadores = await _db.Usuarios
+            .AsNoTracking()
             .Where(u => u.Rol == RolUsuario.TRABAJADOR)
             .Include(u => u.Documentos)
                 .ThenInclude(d => d.TipoDocumento)
@@ -104,10 +106,9 @@ public sealed class PadronService
             filtrados = filtrados.Where(x => x.Usuario.Activo == activo);
         }
 
-        if (!string.IsNullOrWhiteSpace(query.EstadoSemaforo))
+        if (query.EstadoSemaforo is { } estadoSemaforo)
         {
-            var estado = query.EstadoSemaforo.Trim().ToUpperInvariant();
-            filtrados = filtrados.Where(x => x.Semaforo.ToString() == estado);
+            filtrados = filtrados.Where(x => x.Semaforo == estadoSemaforo);
         }
 
         if (!string.IsNullOrWhiteSpace(query.Busqueda))

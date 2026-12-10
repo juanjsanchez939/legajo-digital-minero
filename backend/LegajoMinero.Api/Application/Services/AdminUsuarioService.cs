@@ -75,17 +75,10 @@ public sealed class AdminUsuarioService
     public async Task<OperationResult> CambiarRolAsync(
         int idUsuario,
         int idAdmin,
-        string rol,
+        RolUsuario? rol,
         CancellationToken cancellationToken = default)
     {
-        var nuevoRol = rol.Trim().ToUpperInvariant() switch
-        {
-            "ADMINISTRADOR" => RolUsuario.ADMINISTRADOR,
-            "TRABAJADOR" => RolUsuario.TRABAJADOR,
-            _ => (RolUsuario?)null
-        };
-
-        if (nuevoRol is null)
+        if (rol is null)
         {
             return new OperationResult(400, "Rol inválido", "El rol debe ser ADMINISTRADOR o TRABAJADOR.");
         }
@@ -107,12 +100,12 @@ public sealed class AdminUsuarioService
             return new OperationResult(404, "Usuario no encontrado", "El usuario no existe.");
         }
 
-        if (usuario.Rol == nuevoRol.Value)
+        if (usuario.Rol == rol.Value)
         {
             return new OperationResult(204);
         }
 
-        usuario.Rol = nuevoRol.Value;
+        usuario.Rol = rol.Value;
         await InvalidarSesionesAsync(idUsuario, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 

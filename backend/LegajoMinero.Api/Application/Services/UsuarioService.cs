@@ -20,9 +20,11 @@ public sealed class UsuarioService
     {
         var hoy = ZonaHoraria.Hoy();
 
-        var usuario = await _db.Usuarios.FirstOrDefaultAsync(
-            u => u.IdUsuario == idUsuario,
-            cancellationToken);
+        var usuario = await _db.Usuarios
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                u => u.IdUsuario == idUsuario,
+                cancellationToken);
 
         if (usuario is null)
         {
@@ -30,11 +32,13 @@ public sealed class UsuarioService
         }
 
         var tipos = await _db.TiposDocumento
+            .AsNoTracking()
             .Where(t => t.Activo)
             .OrderBy(t => t.Nombre)
             .ToListAsync(cancellationToken);
 
         var documentos = await _db.Documentos
+            .AsNoTracking()
             .Include(d => d.TipoDocumento)
             .Where(d => d.IdUsuario == idUsuario)
             .ToListAsync(cancellationToken);

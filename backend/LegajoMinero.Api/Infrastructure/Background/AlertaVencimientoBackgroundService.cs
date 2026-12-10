@@ -1,32 +1,34 @@
+using LegajoMinero.Api.Application.Options;
 using LegajoMinero.Api.Application.Services;
+using Microsoft.Extensions.Options;
 
 namespace LegajoMinero.Api.Infrastructure.Background;
 
 public sealed class AlertaVencimientoBackgroundService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IConfiguration _configuration;
+    private readonly AlertOptions _options;
     private readonly ILogger<AlertaVencimientoBackgroundService> _logger;
 
     public AlertaVencimientoBackgroundService(
         IServiceScopeFactory scopeFactory,
-        IConfiguration configuration,
+        IOptions<AlertOptions> options,
         ILogger<AlertaVencimientoBackgroundService> logger)
     {
         _scopeFactory = scopeFactory;
-        _configuration = configuration;
+        _options = options.Value;
         _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!_configuration.GetValue("Alertas:BackgroundEnabled", true))
+        if (!_options.BackgroundEnabled)
         {
             _logger.LogInformation("Job de alertas deshabilitado por configuración.");
             return;
         }
 
-        var horas = Math.Max(1, _configuration.GetValue("Alertas:IntervaloHoras", 24));
+        var horas = Math.Max(1, _options.IntervaloHoras);
         var intervalo = TimeSpan.FromHours(horas);
 
         while (!stoppingToken.IsCancellationRequested)

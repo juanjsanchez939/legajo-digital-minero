@@ -1,4 +1,5 @@
 using LegajoMinero.Api.Application.DTOs;
+using LegajoMinero.Api.Application.Options;
 using LegajoMinero.Api.Application.Services;
 using LegajoMinero.Api.Infrastructure.Data;
 using LegajoMinero.Api.Infrastructure.Security;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace LegajoMinero.Tests;
 
@@ -60,14 +62,13 @@ public class DocumentoCompensationTests
         var scope = factory.Services.CreateScope();
         var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>();
         var encryption = scope.ServiceProvider.GetRequiredService<AesEncryptionService>();
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Storage:DocumentsPath"] = factory.StoragePath
-            })
-            .Build();
+        var storageOptions = Options.Create(new StorageOptions
+        {
+            DocumentsPath = factory.StoragePath
+        });
 
-        var storage = new AlmacenamientoService(config, NullLogger<AlmacenamientoService>.Instance);
+        var storage = new AlmacenamientoService(
+            storageOptions, NullLogger<AlmacenamientoService>.Instance);
         var db = new FailingDbContext(options, encryption, fallo);
         return (new DocumentoService(
             db,

@@ -8,17 +8,6 @@ namespace LegajoMinero.Tests;
 
 public class AdminLegajoFlowTests
 {
-    private static MultipartFormDataContent Form(int idTipo, string fecha, byte[] bytes, string nombre, string mime)
-    {
-        var form = new MultipartFormDataContent();
-        form.Add(new StringContent(idTipo.ToString()), "idTipoDocumento");
-        form.Add(new StringContent("true"), "tieneVencimiento");
-        form.Add(new StringContent(fecha), "fechaVencimiento");
-        var file = new ByteArrayContent(bytes);
-        file.Headers.ContentType = new MediaTypeHeaderValue(mime);
-        form.Add(file, "archivo", nombre);
-        return form;
-    }
 
     [Fact]
     public async Task Admin_AbreLegajoYRegistraAuditoria()
@@ -54,7 +43,7 @@ public class AdminLegajoFlowTests
         {
             var carga = await workerClient.PostAsync(
                 "/api/documentos/cargar",
-                Form(tipo.IdTipoDocumento, "2027-01-01", "%PDF-1.7"u8.ToArray(), "medico.pdf", "application/pdf"));
+                TestHelpers.DocumentoForm(tipo.IdTipoDocumento, "2027-01-01", "%PDF-1.7"u8.ToArray(), "medico.pdf", "application/pdf"));
             carga.EnsureSuccessStatusCode();
             var documento = await carga.Content.ReadFromJsonAsync<DocumentoResponse>();
 
@@ -128,7 +117,7 @@ public class AdminLegajoFlowTests
 
         var carga = await client.PostAsync(
             "/api/documentos/cargar",
-            Form(tipo.IdTipoDocumento, "2027-01-01", "%PDF-1.7"u8.ToArray(), "medico.pdf", "application/pdf"));
+            TestHelpers.DocumentoForm(tipo.IdTipoDocumento, "2027-01-01", "%PDF-1.7"u8.ToArray(), "medico.pdf", "application/pdf"));
         carga.EnsureSuccessStatusCode();
         var documento = await carga.Content.ReadFromJsonAsync<DocumentoResponse>();
 

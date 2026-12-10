@@ -1,7 +1,8 @@
+using LegajoMinero.Api.Application.Options;
 using LegajoMinero.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace LegajoMinero.Tests;
 
@@ -12,10 +13,8 @@ public class AlmacenamientoServiceTests : IDisposable
 
     public AlmacenamientoServiceTests()
     {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Storage:DocumentsPath"] = _root })
-            .Build();
-        _service = new AlmacenamientoService(config, NullLogger<AlmacenamientoService>.Instance);
+        var options = Options.Create(new StorageOptions { DocumentsPath = _root });
+        _service = new AlmacenamientoService(options, NullLogger<AlmacenamientoService>.Instance);
     }
 
     private static IFormFile File(byte[] bytes, string name, string contentType) =>

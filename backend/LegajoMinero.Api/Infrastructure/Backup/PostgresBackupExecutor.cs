@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Text.Json;
+using LegajoMinero.Api.Application.Options;
 using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace LegajoMinero.Api.Infrastructure.BackupTools;
@@ -19,15 +21,18 @@ public sealed class PostgresBackupExecutor
 {
     private readonly AppDbContext _db;
     private readonly IConfiguration _configuration;
+    private readonly BackupOptions _options;
     private readonly ILogger<PostgresBackupExecutor> _logger;
 
     public PostgresBackupExecutor(
         AppDbContext db,
         IConfiguration configuration,
+        IOptions<BackupOptions> options,
         ILogger<PostgresBackupExecutor> logger)
     {
         _db = db;
         _configuration = configuration;
+        _options = options.Value;
         _logger = logger;
     }
 
@@ -39,7 +44,7 @@ public sealed class PostgresBackupExecutor
         Directory.CreateDirectory(directorio);
 
         var sqlPath = Path.Combine(directorio, $"{nombreBase}.sql");
-        var pgDump = _configuration["Backup:PgDumpPath"];
+        var pgDump = _options.PgDumpPath;
         if (string.IsNullOrWhiteSpace(pgDump))
         {
             pgDump = "pg_dump";

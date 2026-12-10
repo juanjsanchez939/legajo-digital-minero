@@ -46,6 +46,7 @@ public sealed class VerificacionService
         var hoy = ZonaHoraria.Hoy();
 
         var usuario = await _db.Usuarios
+            .AsNoTracking()
             .Include(u => u.Documentos)
                 .ThenInclude(d => d.TipoDocumento)
             .FirstOrDefaultAsync(filtro, cancellationToken);
@@ -56,6 +57,7 @@ public sealed class VerificacionService
         }
 
         var tipos = await _db.TiposDocumento
+            .AsNoTracking()
             .Where(t => t.Activo)
             .ToListAsync(cancellationToken);
 

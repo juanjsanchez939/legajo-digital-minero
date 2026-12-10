@@ -11,8 +11,6 @@ namespace LegajoMinero.Api.Controllers;
 [Authorize(Roles = "ADMINISTRADOR")]
 public sealed class AdminTrabajadoresController : ControllerBase
 {
-    private static readonly string[] EstadosSemaforo = ["VERDE", "AMARILLO", "ROJO"];
-
     private readonly PadronService _padron;
     private readonly AdminUsuarioService _usuarios;
     private readonly LegajoService _legajo;
@@ -32,12 +30,6 @@ public sealed class AdminTrabajadoresController : ControllerBase
         [FromQuery] PadronQuery query,
         CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(query.EstadoSemaforo)
-            && !EstadosSemaforo.Contains(query.EstadoSemaforo.Trim().ToUpperInvariant()))
-        {
-            return BadRequest("estadoSemaforo inválido.");
-        }
-
         return Ok(await _padron.ListarTrabajadoresAsync(query, cancellationToken));
     }
 

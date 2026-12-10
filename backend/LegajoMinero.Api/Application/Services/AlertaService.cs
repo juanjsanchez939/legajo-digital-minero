@@ -19,6 +19,7 @@ public sealed class AlertaService
         CancellationToken cancellationToken = default)
     {
         var alertas = await _db.Alertas
+            .AsNoTracking()
             .Where(a => a.IdUsuario == idUsuario && a.TipoAlerta != TipoAlerta.EMAIL)
             .Include(a => a.Documento)
             .OrderByDescending(a => a.FechaEnvio)
