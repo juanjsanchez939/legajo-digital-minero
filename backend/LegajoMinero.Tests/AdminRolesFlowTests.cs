@@ -216,6 +216,17 @@ public class AdminRolesFlowTests
     }
 
     [Fact]
+    public async Task Admin_ExportaCsvConFiltroInvalido_Devuelve400()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await factory.CreateAdminClientAsync();
+
+        var response = await admin.GetAsync("/api/admin/trabajadores/exportar-csv?estadoSemaforo=INVALIDO");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Admin_ExportaCsvConBomYEscapaFormulas()
     {
         using var factory = new ApiFactory();
