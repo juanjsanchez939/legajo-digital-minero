@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Net.Http.Json;
 using LegajoMinero.Api.Application.Services;
 using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Domain.Enums;
@@ -164,5 +165,40 @@ public class RetencionDocumentalTests
 
         Assert.Equal(0, resultado.DocumentosArchivados);
         Assert.True(File.Exists(Path.Combine(factory.StoragePath, "novencido.pdf")));
+    }
+
+    [Fact]
+    public async Task Admin_ListaYDescargaArchivoHistorico()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true);
+        var worker = factory.SeedWorker("27272727", activo: false);
+        SeedDocumentoViejo(
+            factory,
+            worker.IdUsuario,
+            tipo.IdTipoDocumento,
+            ZonaHoraria.Hoy().AddDays(-800),
+            "historico.pdf");
+
+        using (var db = factory.GetDbContext())
+        {
+            var usuario = db.Usuarios.Single(u => u.IdUsuario == worker.IdUsuario);
+            usuario.UltimoAcceso = DateTime.UtcNow.AddDays(-800);
+            usuario.FechaRegistro = DateTime.UtcNow.AddDays(-800);
+            db.SaveChanges();
+        }
+
+        var resultado = await AplicarAsync(factory);
+        Assert.NotNull(resultado.NombreZip);
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var listado = await admin.GetFromJsonAsync<List<string>>(
+            "/api/admin/backups/archivo-historico");
+        Assert.Contains(resultado.NombreZip, listado!);
+
+        var descarga = await admin.GetAsync(
+            $"/api/admin/backups/archivo-historico/{resultado.NombreZip}");
+        Assert.Equal(System.Net.HttpStatusCode.OK, descarga.StatusCode);
+        Assert.True((await descarga.Content.ReadAsByteArrayAsync()).Length > 0);
     }
 }

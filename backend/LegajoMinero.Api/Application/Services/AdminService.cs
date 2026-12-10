@@ -163,6 +163,14 @@ public sealed class AdminService
         bool activo,
         CancellationToken cancellationToken = default)
     {
+        if (idUsuario == idAdmin && !activo)
+        {
+            return new OperationResult(
+                400,
+                "Operación no permitida",
+                "No podés darte de baja a vos mismo.");
+        }
+
         var usuario = await _db.Usuarios.FirstOrDefaultAsync(
             u => u.IdUsuario == idUsuario,
             cancellationToken);
@@ -305,6 +313,8 @@ public sealed class AdminService
                 "Documento no encontrado");
         }
 
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
         documento.EstadoRevision = estado.Value;
         documento.ObservacionRrhh = estado == EstadoRevision.OBSERVADO ? observacion : null;
         await _db.SaveChangesAsync(cancellationToken);
@@ -321,6 +331,8 @@ public sealed class AdminService
             null,
             mensaje,
             cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         return AdminResult<DocumentoResponse>.Ok(
             DocumentoService.Map(documento, ZonaHoraria.Hoy()));
@@ -389,6 +401,27 @@ public sealed class AdminService
                 404,
                 "El trabajador no existe.",
                 "Trabajador no encontrado");
+        }
+
+        var documentoExistente = await _db.Documentos.FirstOrDefaultAsync(
+            d => d.IdUsuario == idUsuario && d.IdTipoDocumento == request.IdTipoDocumento,
+            cancellationToken);
+
+        if (documentoExistente is not null)
+        {
+            return await _documento.ReemplazarAsync(
+                idUsuario,
+                documentoExistente.IdDocumento,
+                idAdmin,
+                actorEsAdmin: true,
+                new ReemplazarDocumentoRequest
+                {
+                    Archivo = request.Archivo,
+                    TieneVencimiento = request.TieneVencimiento,
+                    FechaVencimiento = request.FechaVencimiento,
+                    Descripcion = request.Descripcion
+                },
+                cancellationToken);
         }
 
         return await _documento.CargarAsync(
@@ -509,7 +542,8 @@ public sealed class AdminService
             .OrderBy(d => d.TipoDocumento.Nombre)
             .ToList();
 
-        var documentos = activos
+        var documentos = usuario.Documentos
+            .OrderBy(d => d.TipoDocumento.Nombre)
             .Select(d => DocumentoService.Map(d, hoy))
             .ToList();
 

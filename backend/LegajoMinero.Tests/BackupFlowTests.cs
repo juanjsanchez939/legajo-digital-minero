@@ -18,6 +18,7 @@ public class BackupFlowTests
         var backup = await response.Content.ReadFromJsonAsync<BackupResponse>();
         Assert.NotNull(backup);
         Assert.True(backup!.Exitoso);
+        Assert.Equal("SNAPSHOT_JSON", backup.TipoBackup);
         Assert.True(File.Exists(Path.Combine(factory.BackupsPath, backup.NombreArchivo)));
 
         var lista = await admin.GetFromJsonAsync<List<BackupResponse>>("/api/admin/backups");
@@ -70,6 +71,37 @@ public class BackupFlowTests
             $"/api/admin/backups/{backup.IdBackup}/verificar-restore",
             null);
 
+        Assert.Equal(HttpStatusCode.BadRequest, verificar.StatusCode);
+    }
+
+    [Fact]
+    public async Task BackupConRutaManipulada_NoSaleDeBackupsPath()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await factory.CreateAdminClientAsync();
+
+        int idBackup;
+        using (var db = factory.GetDbContext())
+        {
+            var backup = new LegajoMinero.Api.Domain.Entities.Backup
+            {
+                FechaBackup = DateTime.UtcNow,
+                TamanoMb = 1,
+                UbicacionUrl = "..\\evil.sql",
+                TipoBackup = LegajoMinero.Api.Domain.Enums.TipoBackup.COMPLETO,
+                Exitoso = true
+            };
+            db.Backups.Add(backup);
+            db.SaveChanges();
+            idBackup = backup.IdBackup;
+        }
+
+        var descarga = await admin.GetAsync($"/api/admin/backups/{idBackup}/descargar");
+        var verificar = await admin.PostAsync(
+            $"/api/admin/backups/{idBackup}/verificar-restore",
+            null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, descarga.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, verificar.StatusCode);
     }
 

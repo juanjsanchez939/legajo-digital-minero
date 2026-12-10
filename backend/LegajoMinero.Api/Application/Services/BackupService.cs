@@ -48,7 +48,7 @@ public sealed class BackupService
                 (decimal)ejecucion.TamanoBytes / (1024m * 1024m),
                 2),
             UbicacionUrl = ejecucion.NombreArchivo ?? $"{nombreBase}.json",
-            TipoBackup = TipoBackup.COMPLETO,
+            TipoBackup = ejecucion.Tipo,
             Exitoso = ejecucion.Exitoso
         };
 
@@ -107,7 +107,17 @@ public sealed class BackupService
                 "Backup inválido");
         }
 
-        var ruta = Path.Combine(ObtenerDirectorio(), nombre);
+        var directorio = Path.GetFullPath(ObtenerDirectorio());
+        var raiz = directorio + Path.DirectorySeparatorChar;
+        var ruta = Path.GetFullPath(Path.Combine(directorio, nombre));
+        if (!ruta.StartsWith(raiz, StringComparison.OrdinalIgnoreCase))
+        {
+            return AdminResult<ArchivoDescarga>.Fail(
+                400,
+                "La ubicación del backup no es válida.",
+                "Backup inválido");
+        }
+
         if (!File.Exists(ruta))
         {
             return AdminResult<ArchivoDescarga>.Fail(
@@ -147,12 +157,83 @@ public sealed class BackupService
         }
 
         var nombre = Path.GetFileName(backup.UbicacionUrl);
-        var ruta = Path.Combine(ObtenerDirectorio(), nombre);
+        if (!string.Equals(nombre, backup.UbicacionUrl, StringComparison.Ordinal))
+        {
+            return new OperationResult(
+                400,
+                "Backup inválido",
+                "La ubicación del backup no es válida.");
+        }
+
+        var directorio = Path.GetFullPath(ObtenerDirectorio());
+        var raiz = directorio + Path.DirectorySeparatorChar;
+        var ruta = Path.GetFullPath(Path.Combine(directorio, nombre));
+        if (!ruta.StartsWith(raiz, StringComparison.OrdinalIgnoreCase))
+        {
+            return new OperationResult(
+                400,
+                "Backup inválido",
+                "La ubicación del backup no es válida.");
+        }
+
         var validacion = await PostgresBackupExecutor.ValidarAsync(ruta);
 
         return validacion.Ok
             ? new OperationResult(200)
             : new OperationResult(400, "Backup inválido", validacion.Error);
+    }
+
+    public IReadOnlyList<string> ListarArchivosHistoricos()
+    {
+        var directorio = Path.Combine(ObtenerDirectorio(), "archivo_historico");
+        if (!Directory.Exists(directorio))
+        {
+            return [];
+        }
+
+        return Directory.GetFiles(directorio, "*.zip")
+            .Select(Path.GetFileName)
+            .OfType<string>()
+            .OrderDescending()
+            .ToList();
+    }
+
+    public AdminResult<ArchivoDescarga> DescargarArchivoHistorico(string nombre)
+    {
+        var limpio = Path.GetFileName(nombre);
+        if (!string.Equals(limpio, nombre, StringComparison.Ordinal)
+            || !limpio.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return AdminResult<ArchivoDescarga>.Fail(
+                400,
+                "El nombre del archivo no es válido.",
+                "Archivo inválido");
+        }
+
+        var directorio = Path.Combine(ObtenerDirectorio(), "archivo_historico");
+        var ruta = Path.GetFullPath(Path.Combine(directorio, limpio));
+        var raiz = Path.GetFullPath(directorio) + Path.DirectorySeparatorChar;
+        if (!ruta.StartsWith(raiz, StringComparison.OrdinalIgnoreCase)
+            || !File.Exists(ruta))
+        {
+            return AdminResult<ArchivoDescarga>.Fail(
+                404,
+                "El archivo histórico no está disponible.",
+                "Archivo no encontrado");
+        }
+
+        var stream = new FileStream(
+            ruta,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            4096,
+            useAsync: true);
+
+        return AdminResult<ArchivoDescarga>.Ok(new ArchivoDescarga(
+            stream,
+            "application/zip",
+            limpio));
     }
 
     private async Task EnviarWebhookAsync(

@@ -72,6 +72,31 @@ public class AdminLegajoFlowTests
     }
 
     [Fact]
+    public async Task Admin_VeDocumentosDeTiposDesactivados()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true);
+        var worker = factory.SeedWorker("92929292");
+        factory.SeedDocumento(
+            worker.IdUsuario,
+            tipo.IdTipoDocumento,
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)));
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var desactivar = await admin.PatchAsJsonAsync(
+            $"/api/admin/tipos-documento/{tipo.IdTipoDocumento}/activo",
+            new { activo = false });
+        Assert.Equal(HttpStatusCode.NoContent, desactivar.StatusCode);
+
+        var legajo = await admin.GetFromJsonAsync<LegajoDetalleResponse>(
+            $"/api/admin/trabajadores/{worker.IdUsuario}");
+
+        Assert.NotNull(legajo);
+        Assert.Single(legajo.Documentos);
+        Assert.Equal("Examen Médico", legajo.Documentos[0].TipoNombre);
+    }
+
+    [Fact]
     public async Task Trabajador_NoPuedeVerLegajoAjeno()
     {
         using var factory = new ApiFactory();

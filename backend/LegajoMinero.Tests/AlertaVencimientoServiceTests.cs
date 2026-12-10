@@ -64,6 +64,26 @@ public class AlertaVencimientoServiceTests
     }
 
     [Fact]
+    public async Task NoDuplicaConEjecucionesConcurrentes()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true, diasAviso: 15);
+        var worker = factory.SeedWorker("18181818");
+        factory.SeedDocumento(
+            worker.IdUsuario,
+            tipo.IdTipoDocumento,
+            ZonaHoraria.Hoy().AddDays(15));
+
+        await Task.WhenAll(EjecutarAsync(factory), EjecutarAsync(factory));
+
+        using var db = factory.GetDbContext();
+        Assert.Single(db.Alertas.Where(a =>
+            a.IdUsuario == worker.IdUsuario && a.TipoAlerta == TipoAlerta.PUSH));
+        Assert.Single(db.Alertas.Where(a =>
+            a.IdUsuario == worker.IdUsuario && a.TipoAlerta == TipoAlerta.EMAIL));
+    }
+
+    [Fact]
     public async Task CatchUpGeneraSoloElUmbralMasUrgente()
     {
         using var factory = new ApiFactory();

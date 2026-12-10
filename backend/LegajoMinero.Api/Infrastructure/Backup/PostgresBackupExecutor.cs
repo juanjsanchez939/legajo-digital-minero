@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -11,7 +12,8 @@ public sealed record BackupExecution(
     string? RutaAbsoluta,
     string? NombreArchivo,
     long TamanoBytes,
-    string? Error);
+    string? Error,
+    TipoBackup Tipo);
 
 public sealed class PostgresBackupExecutor
 {
@@ -50,12 +52,22 @@ public sealed class PostgresBackupExecutor
 
             if (ok && File.Exists(sqlPath) && new FileInfo(sqlPath).Length > 0)
             {
-                return new BackupExecution(
-                    true,
-                    sqlPath,
-                    Path.GetFileName(sqlPath),
-                    new FileInfo(sqlPath).Length,
-                    null);
+                var validacion = await ValidarAsync(sqlPath);
+                if (validacion.Ok)
+                {
+                    return new BackupExecution(
+                        true,
+                        sqlPath,
+                        Path.GetFileName(sqlPath),
+                        new FileInfo(sqlPath).Length,
+                        null,
+                        TipoBackup.COMPLETO);
+                }
+
+                _logger.LogWarning(
+                    "El dump de pg_dump no pasó la validación: {Error}",
+                    validacion.Error);
+                TryDelete(sqlPath);
             }
 
             _logger.LogWarning("pg_dump no produjo un backup utilizable: {Error}", error);
@@ -173,7 +185,7 @@ public sealed class PostgresBackupExecutor
             if (!validacion.Ok)
             {
                 TryDelete(jsonPath);
-                return new BackupExecution(false, null, null, 0, validacion.Error);
+                return new BackupExecution(false, null, null, 0, validacion.Error, TipoBackup.SNAPSHOT_JSON);
             }
 
             return new BackupExecution(
@@ -181,13 +193,14 @@ public sealed class PostgresBackupExecutor
                 jsonPath,
                 Path.GetFileName(jsonPath),
                 new FileInfo(jsonPath).Length,
-                null);
+                null,
+                TipoBackup.SNAPSHOT_JSON);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Falló el fallback de backup por EF.");
             TryDelete(jsonPath);
-            return new BackupExecution(false, null, null, 0, ex.Message);
+            return new BackupExecution(false, null, null, 0, ex.Message, TipoBackup.SNAPSHOT_JSON);
         }
     }
 

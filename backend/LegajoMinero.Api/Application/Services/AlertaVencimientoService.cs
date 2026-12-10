@@ -36,6 +36,11 @@ public sealed class AlertaVencimientoService
         var creadas = 0;
         var emails = 0;
 
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.Database.ExecuteSqlRawAsync(
+            "SELECT pg_advisory_xact_lock(20261210)",
+            cancellationToken);
+
         var documentos = await _db.Documentos
             .Include(d => d.Usuario)
             .Include(d => d.TipoDocumento)
@@ -97,6 +102,7 @@ public sealed class AlertaVencimientoService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         _logger.LogInformation(
             "Job de vencimientos: {Actualizados} documentos actualizados, {Creadas} alertas, {Emails} emails.",

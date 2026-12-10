@@ -50,5 +50,6 @@ public enum EstadoVerificado
 public enum TipoBackup
 {
     COMPLETO,
-    INCREMENTAL
+    INCREMENTAL,
+    SNAPSHOT_JSON
 }

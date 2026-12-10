@@ -7,7 +7,7 @@ namespace LegajoMinero.Tests;
 
 public class AdminTiposDocumentoFlowTests
 {
-    private static MultipartFormDataContent Form(int idTipo, byte[] bytes)
+    private static MultipartFormDataContent Form(int idTipo, byte[] bytes, string nombre = "delegado.pdf")
     {
         var form = new MultipartFormDataContent();
         form.Add(new StringContent(idTipo.ToString()), "idTipoDocumento");
@@ -15,8 +15,42 @@ public class AdminTiposDocumentoFlowTests
         form.Add(new StringContent("2027-01-01"), "fechaVencimiento");
         var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-        form.Add(file, "archivo", "delegado.pdf");
+        form.Add(file, "archivo", nombre);
         return form;
+    }
+
+    [Fact]
+    public async Task Admin_ActualizaDocumentoDelegadoExistente()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true);
+        var (workerClient, workerAuth) = await factory.CreateWorkerWithAuthAsync();
+        using (workerClient)
+        {
+            var carga = await workerClient.PostAsync(
+                "/api/documentos/cargar",
+                Form(tipo.IdTipoDocumento, "%PDF-1.7"u8.ToArray(), "primero.pdf"));
+            carga.EnsureSuccessStatusCode();
+            var original = await carga.Content.ReadFromJsonAsync<DocumentoResponse>();
+
+            using var admin = await factory.CreateAdminClientAsync();
+            var response = await admin.PostAsync(
+                $"/api/admin/trabajadores/{workerAuth.Usuario.IdUsuario}/documentos",
+                Form(tipo.IdTipoDocumento, "%PDF-1.7"u8.ToArray(), "segundo.pdf"));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var actualizado = await response.Content.ReadFromJsonAsync<DocumentoResponse>();
+            Assert.Equal(original!.IdDocumento, actualizado!.IdDocumento);
+            Assert.Equal("VALIDADO", actualizado.EstadoRevision);
+
+            using var db = factory.GetDbContext();
+            var documentos = db.Documentos
+                .Where(d => d.IdUsuario == workerAuth.Usuario.IdUsuario
+                    && d.IdTipoDocumento == tipo.IdTipoDocumento)
+                .ToList();
+            Assert.Single(documentos);
+            Assert.Equal("segundo.pdf", documentos[0].NombreArchivo);
+        }
     }
 
     [Fact]

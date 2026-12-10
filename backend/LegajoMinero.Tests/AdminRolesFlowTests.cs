@@ -57,6 +57,28 @@ public class AdminRolesFlowTests
     }
 
     [Fact]
+    public async Task Admin_NoPuedeDarseDeBajaASiMismo()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await factory.CreateAdminClientAsync();
+
+        int idAdmin;
+        using (var db = factory.GetDbContext())
+        {
+            idAdmin = db.Usuarios.Single(u => u.Email == TestHelpers.AdminEmail).IdUsuario;
+        }
+
+        var response = await admin.PatchAsJsonAsync(
+            $"/api/admin/trabajadores/{idAdmin}/estado-laboral",
+            new { activo = false });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        using var db2 = factory.GetDbContext();
+        Assert.True(db2.Usuarios.Single(u => u.IdUsuario == idAdmin).Activo);
+    }
+
+    [Fact]
     public async Task Admin_PromueveYRevocaRolEInvalidaSesiones()
     {
         using var factory = new ApiFactory();

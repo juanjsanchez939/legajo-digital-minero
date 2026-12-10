@@ -220,6 +220,24 @@ public sealed class AdminController : ControllerBase
         return Ok(await _backups.ListarAsync(cancellationToken));
     }
 
+    [HttpGet("backups/archivo-historico")]
+    public IActionResult ListarArchivosHistoricos()
+    {
+        return Ok(_backups.ListarArchivosHistoricos());
+    }
+
+    [HttpGet("backups/archivo-historico/{nombre}")]
+    public IActionResult DescargarArchivoHistorico(string nombre)
+    {
+        var result = _backups.DescargarArchivoHistorico(nombre);
+        if (result.Data is null)
+        {
+            return Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+        }
+
+        return File(result.Data.Stream, result.Data.ContentType, result.Data.NombreArchivo);
+    }
+
     [HttpPost("backups/ejecutar")]
     public async Task<IActionResult> EjecutarBackup(CancellationToken cancellationToken)
     {

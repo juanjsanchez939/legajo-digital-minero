@@ -125,6 +125,8 @@ Los archivos se guardan bajo `Storage:DocumentsPath` (en desarrollo
 | `GET/POST` | `/api/admin/backups` | Lista y ejecuta backups |
 | `GET` | `/api/admin/backups/{id}/descargar` | Descarga la copia fuera del VPS |
 | `POST` | `/api/admin/backups/{id}/verificar-restore` | Valida el archivo sin restaurar |
+| `GET` | `/api/admin/backups/archivo-historico` | Lista los ZIP de retención documental |
+| `GET` | `/api/admin/backups/archivo-historico/{nombre}` | Descarga un ZIP histórico |
 
 ### Alertas del trabajador
 
@@ -137,8 +139,10 @@ Los archivos se guardan bajo `Storage:DocumentsPath` (en desarrollo
 El job de vencimientos corre al iniciar y cada 24 h (`Alertas:IntervaloHoras`);
 se desactiva con `Alertas:BackgroundEnabled=false`. Los backups se guardan en
 `Storage:BackupsPath`, usan `pg_dump` si está disponible (`Backup:PgDumpPath` o
-`PATH`) y caen a un snapshot JSON por EF Core. La retención archiva en ZIP los
-documentos de trabajadores inactivos con más de 730 días, sin tocar activos.
+`PATH`) y caen a un snapshot JSON por EF Core (se registra como
+`SNAPSHOT_JSON`). La retención archiva en ZIP los documentos de trabajadores
+inactivos con más de 730 días, sin tocar activos, y los ZIP quedan disponibles
+en el panel para copiarlos fuera del VPS.
 
 ### 3. Frontend
 
