@@ -19,3 +19,16 @@ public sealed class NotificarTrabajadorRequest
 
     public int? IdDocumento { get; set; }
 }
+
+public sealed record AlertaResponse(
+    int IdAlerta,
+    string Tipo,
+    string Mensaje,
+    DateTime FechaEnvio,
+    DateTime? FechaLeida,
+    int? IdDocumento,
+    string? DocumentoNombre);
+
+public sealed record MisAlertasResponse(
+    int SinLeer,
+    IReadOnlyList<AlertaResponse> Alertas);

@@ -64,6 +64,7 @@ builder.Services.AddScoped<QRService>();
 builder.Services.AddScoped<VerificacionService>();
 builder.Services.AddScoped<AuditoriaService>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<AlertaService>();
 builder.Services.AddSingleton<JwtTokenService>();
 if (string.Equals(
         builder.Configuration["Email:Provider"],
