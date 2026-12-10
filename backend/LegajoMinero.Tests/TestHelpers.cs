@@ -119,6 +119,69 @@ public static class TestHelpers
         return tipo;
     }
 
+    public static Usuario SeedWorker(
+        this ApiFactory factory,
+        string dni,
+        string? nombre = null,
+        bool activo = true,
+        bool recibirAlertasEmail = true,
+        string? email = null)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
+
+        var usuario = new Usuario
+        {
+            NombreCompleto = nombre ?? $"Trabajador {dni}",
+            Dni = dni,
+            Email = email ?? $"worker-{dni}@test.com",
+            Telefono = "2641234567",
+            Especialidad = "Operador",
+            Rol = RolUsuario.TRABAJADOR,
+            QrToken = Guid.NewGuid(),
+            FechaRegistro = DateTime.UtcNow,
+            ConsentimientoDatosFecha = DateTime.UtcNow,
+            Activo = activo,
+            RecibirAlertasEmail = recibirAlertasEmail
+        };
+
+        usuario.ContrasenaHash = hasher.HashPassword(usuario, "ClaveSegura123");
+        db.Usuarios.Add(usuario);
+        db.SaveChanges();
+        return usuario;
+    }
+
+    public static Documento SeedDocumento(
+        this ApiFactory factory,
+        int idUsuario,
+        int idTipoDocumento,
+        DateOnly? fechaVencimiento,
+        EstadoRevision estadoRevision = EstadoRevision.VALIDADO)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var documento = new Documento
+        {
+            IdUsuario = idUsuario,
+            IdTipoDocumento = idTipoDocumento,
+            SubidoPorId = idUsuario,
+            NombreArchivo = "test.pdf",
+            RutaArchivo = $"tests/{Guid.NewGuid():N}.pdf",
+            TieneVencimiento = fechaVencimiento is not null,
+            FechaVencimiento = fechaVencimiento,
+            FechaCarga = DateTime.UtcNow,
+            FechaActualizacion = DateTime.UtcNow,
+            Estado = EstadoDocumento.VIGENTE,
+            EstadoRevision = estadoRevision
+        };
+
+        db.Documentos.Add(documento);
+        db.SaveChanges();
+        return documento;
+    }
+
     public static AppDbContext GetDbContext(this ApiFactory factory)
     {
         var scope = factory.Services.CreateScope();
