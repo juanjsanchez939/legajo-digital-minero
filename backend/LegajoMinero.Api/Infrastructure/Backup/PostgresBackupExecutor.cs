@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.Json;
 using LegajoMinero.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -86,14 +86,14 @@ public sealed class PostgresBackupExecutor
             }
             catch (JsonException)
             {
-                return (false, "El snapshot JSON no es vÃ¡lido.");
+                return (false, "El snapshot JSON no es válido.");
             }
         }
 
         var header = await LeerEncabezadoAsync(ruta);
         return header.Contains("PostgreSQL database dump", StringComparison.Ordinal)
             ? (true, null)
-            : (false, "El archivo no tiene un encabezado de pg_dump vÃ¡lido.");
+            : (false, "El archivo no tiene un encabezado de pg_dump válido.");
     }
 
     private async Task<BackupExecution> EjecutarFallbackAsync(
@@ -185,7 +185,7 @@ public sealed class PostgresBackupExecutor
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "FallÃ³ el fallback de backup por EF.");
+            _logger.LogError(ex, "Falló el fallback de backup por EF.");
             TryDelete(jsonPath);
             return new BackupExecution(false, null, null, 0, ex.Message);
         }
@@ -199,7 +199,7 @@ public sealed class PostgresBackupExecutor
         var connectionString = _configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            return (false, "Falta la cadena de conexiÃ³n.");
+            return (false, "Falta la cadena de conexión.");
         }
 
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
@@ -249,13 +249,13 @@ public sealed class PostgresBackupExecutor
                 process.Kill(entireProcessTree: true);
             }
 
-            return (false, "pg_dump excediÃ³ el tiempo mÃ¡ximo.");
+            return (false, "pg_dump excedió el tiempo máximo.");
         }
 
         var error = await stderr;
         return process.ExitCode == 0
             ? (true, null)
-            : (false, string.IsNullOrWhiteSpace(error) ? $"pg_dump saliÃ³ con cÃ³digo {process.ExitCode}." : error);
+            : (false, string.IsNullOrWhiteSpace(error) ? $"pg_dump salió con código {process.ExitCode}." : error);
     }
 
     private static async Task<string> LeerEncabezadoAsync(string ruta)
