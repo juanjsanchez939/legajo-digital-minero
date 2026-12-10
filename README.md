@@ -4,9 +4,9 @@ Billetera digital de acreditación minera para trabajadores de San Juan, Argenti
 Centraliza certificados, controla vencimientos y permite verificar la aptitud con
 un código QR dinámico, incluso sin señal en alta montaña.
 
-> **Estado:** Día 4 de 15 — Parte 2 completada: gestión documental (carga,
-> reemplazo y borrado), semáforo de aptitud y verificación pública en garita por
-> QR y DNI.
+> **Estado:** Día 8 de 15 — Parte 3 completada: panel RRHH (padrón, legajos,
+> revisión documental, roles, bajas y CSV), centro de alertas, job diario de
+> vencimientos, backups con verificación y retención documental.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
 
@@ -106,6 +106,39 @@ En desarrollo el correo de recuperación se escribe en el log de la API.
 
 Los archivos se guardan bajo `Storage:DocumentsPath` (en desarrollo
 `./storage/documentos`) y nunca se sirven como estáticos públicos.
+
+### Endpoints del panel RRHH (`ADMINISTRADOR`)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/admin/trabajadores` | Padrón paginado con filtros, semáforo y métricas |
+| `GET` | `/api/admin/trabajadores/{id}` | Legajo completo; registra auditoría `PANEL_RRHH` |
+| `POST` | `/api/admin/usuarios/crear-admin` | Alta de administrador |
+| `PATCH` | `/api/admin/trabajadores/{id}/rol` | Promueve o revoca el rol de administrador |
+| `PATCH` | `/api/admin/trabajadores/{id}/estado-laboral` | Activa o da de baja e invalida sesiones |
+| `POST` | `/api/admin/trabajadores/{id}/resetear-contrasena` | Clave temporal presencial |
+| `GET` | `/api/admin/trabajadores/exportar-csv` | Padrón filtrado en CSV UTF-8 con BOM |
+| `PATCH` | `/api/admin/documentos/{id}/revisar` | `VALIDADO` u `OBSERVADO` con motivo y alerta |
+| `POST` | `/api/admin/trabajadores/{id}/notificar` | Notificación manual in-app y email |
+| `POST` | `/api/admin/trabajadores/{id}/documentos` | Carga delegada; nace `VALIDADO` |
+| `POST/PUT/PATCH` | `/api/admin/tipos-documento` | ABM del catálogo |
+| `GET/POST` | `/api/admin/backups` | Lista y ejecuta backups |
+| `GET` | `/api/admin/backups/{id}/descargar` | Descarga la copia fuera del VPS |
+| `POST` | `/api/admin/backups/{id}/verificar-restore` | Valida el archivo sin restaurar |
+
+### Alertas del trabajador
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/alertas/mis-alertas` | Alertas in-app y cantidad sin leer |
+| `PATCH` | `/api/alertas/{id}/leer` | Marca una alerta como leída |
+| `PATCH` | `/api/alertas/leer-todas` | Marca todas como leídas |
+
+El job de vencimientos corre al iniciar y cada 24 h (`Alertas:IntervaloHoras`);
+se desactiva con `Alertas:BackgroundEnabled=false`. Los backups se guardan en
+`Storage:BackupsPath`, usan `pg_dump` si está disponible (`Backup:PgDumpPath` o
+`PATH`) y caen a un snapshot JSON por EF Core. La retención archiva en ZIP los
+documentos de trabajadores inactivos con más de 730 días, sin tocar activos.
 
 ### 3. Frontend
 

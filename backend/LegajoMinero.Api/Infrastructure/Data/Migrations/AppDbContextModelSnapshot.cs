@@ -74,17 +74,15 @@ namespace LegajoMinero.Api.Infrastructure.Data.Migrations
 
                     b.Property<string>("TipoAlerta")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
-                        .HasDefaultValue("DASHBOARD")
                         .HasColumnName("tipo_alerta");
 
                     b.HasKey("IdAlerta");
 
-                    b.HasIndex("IdDocumento");
-
                     b.HasIndex("IdUsuario", "FechaLeida", "FechaEnvio");
+
+                    b.HasIndex("IdDocumento", "DiasAnticipacion", "Origen", "FechaEnvio");
 
                     b.ToTable("alertas", (string)null);
                 });
@@ -445,6 +443,8 @@ namespace LegajoMinero.Api.Infrastructure.Data.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("NombreCompleto");
 
                     b.HasIndex("QrToken")
                         .IsUnique();

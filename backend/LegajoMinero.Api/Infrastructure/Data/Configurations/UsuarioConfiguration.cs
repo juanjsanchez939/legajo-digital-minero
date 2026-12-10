@@ -47,5 +47,6 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.HasIndex(x => x.Email).IsUnique();
         builder.HasIndex(x => x.QrToken).IsUnique();
         builder.HasIndex(x => new { x.Rol, x.Activo });
+        builder.HasIndex(x => x.NombreCompleto);
     }
 }

@@ -43,5 +43,6 @@ public class AlertaConfiguration : IEntityTypeConfiguration<Alerta>
             .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasIndex(x => new { x.IdUsuario, x.FechaLeida, x.FechaEnvio });
+        builder.HasIndex(x => new { x.IdDocumento, x.DiasAnticipacion, x.Origen, x.FechaEnvio });
     }
 }
