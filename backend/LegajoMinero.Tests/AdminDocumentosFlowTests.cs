@@ -181,8 +181,8 @@ public class AdminDocumentosFlowTests
             var auditoria = new AuditoriaService(db);
             var notificacion = new NotificacionService(
                 db, factory.EmailService, NullLogger<NotificacionService>.Instance);
-            var documentoService = new DocumentoService(
-                db, storage, NullLogger<DocumentoService>.Instance);
+            var documentoService = new DocumentoCargaService(
+                db, storage, NullLogger<DocumentoCargaService>.Instance);
             var legajo = new LegajoService(db, auditoria, notificacion, documentoService);
 
             await Assert.ThrowsAsync<InvalidOperationException>(() =>

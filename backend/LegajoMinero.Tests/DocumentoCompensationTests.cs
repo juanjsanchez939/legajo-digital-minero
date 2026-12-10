@@ -55,7 +55,7 @@ public class DocumentoCompensationTests
         Archivo = Pdf()
     };
 
-    private static (DocumentoService Service, FailingDbContext Db) Crear(
+    private static (DocumentoCargaService Service, FailingDbContext Db) Crear(
         ApiFactory factory,
         FailingDbContext.Fallo fallo)
     {
@@ -70,10 +70,10 @@ public class DocumentoCompensationTests
         var storage = new AlmacenamientoService(
             storageOptions, NullLogger<AlmacenamientoService>.Instance);
         var db = new FailingDbContext(options, encryption, fallo);
-        return (new DocumentoService(
+        return (new DocumentoCargaService(
             db,
             storage,
-            NullLogger<DocumentoService>.Instance), db);
+            NullLogger<DocumentoCargaService>.Instance), db);
     }
 
     private static bool HayArchivos(ApiFactory factory) =>

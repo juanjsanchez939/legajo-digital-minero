@@ -11,18 +11,18 @@ public sealed class LegajoService
     private readonly AppDbContext _db;
     private readonly AuditoriaService _auditoria;
     private readonly NotificacionService _notificacion;
-    private readonly DocumentoService _documento;
+    private readonly DocumentoCargaService _carga;
 
     public LegajoService(
         AppDbContext db,
         AuditoriaService auditoria,
         NotificacionService notificacion,
-        DocumentoService documento)
+        DocumentoCargaService carga)
     {
         _db = db;
         _auditoria = auditoria;
         _notificacion = notificacion;
-        _documento = documento;
+        _carga = carga;
     }
 
     public async Task<AdminResult<LegajoDetalleResponse>> ObtenerLegajoAsync(
@@ -263,7 +263,7 @@ public sealed class LegajoService
 
         if (documentoExistente is not null)
         {
-            return await _documento.ReemplazarAsync(
+            return await _carga.ReemplazarAsync(
                 idUsuario,
                 documentoExistente.IdDocumento,
                 idAdmin,
@@ -278,7 +278,7 @@ public sealed class LegajoService
                 cancellationToken);
         }
 
-        return await _documento.CargarAsync(
+        return await _carga.CargarAsync(
             idUsuario,
             idAdmin,
             subidoPorEsAdmin: true,

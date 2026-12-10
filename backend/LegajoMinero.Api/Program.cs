@@ -79,6 +79,7 @@ builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddScoped<NotificacionService>();
 builder.Services.AddScoped<TipoDocumentoService>();
 builder.Services.AddScoped<DocumentoService>();
+builder.Services.AddScoped<DocumentoCargaService>();
 builder.Services.AddScoped<DocumentoArchivoService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<QRService>();

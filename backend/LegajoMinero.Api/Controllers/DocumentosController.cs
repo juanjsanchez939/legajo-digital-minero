@@ -12,13 +12,16 @@ namespace LegajoMinero.Api.Controllers;
 public sealed class DocumentosController : ControllerBase
 {
     private readonly DocumentoService _service;
+    private readonly DocumentoCargaService _carga;
     private readonly DocumentoArchivoService _archivo;
 
     public DocumentosController(
         DocumentoService service,
+        DocumentoCargaService carga,
         DocumentoArchivoService archivo)
     {
         _service = service;
+        _carga = carga;
         _archivo = archivo;
     }
 
@@ -39,7 +42,7 @@ public sealed class DocumentosController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _service.CargarAsync(
+        var result = await _carga.CargarAsync(
             idUsuario.Value,
             idUsuario.Value,
             EsAdmin,
@@ -65,7 +68,7 @@ public sealed class DocumentosController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _service.ReemplazarAsync(
+        var result = await _carga.ReemplazarAsync(
             idUsuario.Value,
             id,
             idUsuario.Value,
