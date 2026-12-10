@@ -14,10 +14,12 @@ public sealed class AdminController : ControllerBase
     private static readonly string[] EstadosSemaforo = ["VERDE", "AMARILLO", "ROJO"];
 
     private readonly AdminService _admin;
+    private readonly TipoDocumentoService _tipos;
 
-    public AdminController(AdminService admin)
+    public AdminController(AdminService admin, TipoDocumentoService tipos)
     {
         _admin = admin;
+        _tipos = tipos;
     }
 
     [HttpGet("trabajadores")]
@@ -128,6 +130,62 @@ public sealed class AdminController : ControllerBase
         var result = await _admin.NotificarTrabajadorAsync(id, request, cancellationToken);
         return result.StatusCode == StatusCodes.Status201Created
             ? StatusCode(StatusCodes.Status201Created)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPost("trabajadores/{id:int}/documentos")]
+    [RequestSizeLimit(5_500_000)]
+    public async Task<IActionResult> CargarDocumentoDelegado(
+        int id,
+        [FromForm] CargarDocumentoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var idAdmin = User.GetUserId();
+        if (idAdmin is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _admin.CargarDocumentoDelegadoAsync(
+            id, idAdmin.Value, request, cancellationToken);
+
+        return result.Data is not null
+            ? StatusCode(result.StatusCode, result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPost("tipos-documento")]
+    public async Task<IActionResult> CrearTipoDocumento(
+        [FromBody] CrearTipoDocumentoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _tipos.CrearAsync(request, cancellationToken);
+        return result.Data is not null
+            ? StatusCode(result.StatusCode, result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPut("tipos-documento/{id:int}")]
+    public async Task<IActionResult> ActualizarTipoDocumento(
+        int id,
+        [FromBody] ActualizarTipoDocumentoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _tipos.ActualizarAsync(id, request, cancellationToken);
+        return result.Data is not null
+            ? Ok(result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
+    [HttpPatch("tipos-documento/{id:int}/activo")]
+    public async Task<IActionResult> CambiarActivoTipoDocumento(
+        int id,
+        [FromBody] CambiarActivoTipoDocumentoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _tipos.CambiarActivoAsync(id, request.Activo, cancellationToken);
+        return result.StatusCode == StatusCodes.Status204NoContent
+            ? NoContent()
             : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
     }
 

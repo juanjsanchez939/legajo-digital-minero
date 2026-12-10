@@ -16,17 +16,20 @@ public sealed class AdminService
     private readonly AuditoriaService _auditoria;
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly NotificacionService _notificacion;
+    private readonly DocumentoService _documento;
 
     public AdminService(
         AppDbContext db,
         AuditoriaService auditoria,
         IPasswordHasher<Usuario> hasher,
-        NotificacionService notificacion)
+        NotificacionService notificacion,
+        DocumentoService documento)
     {
         _db = db;
         _auditoria = auditoria;
         _hasher = hasher;
         _notificacion = notificacion;
+        _documento = documento;
     }
 
     public async Task<PadronResponse> ListarTrabajadoresAsync(
@@ -368,6 +371,32 @@ public sealed class AdminService
             cancellationToken);
 
         return new OperationResult(201);
+    }
+
+    public async Task<DocumentoResult> CargarDocumentoDelegadoAsync(
+        int idUsuario,
+        int idAdmin,
+        CargarDocumentoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var existe = await _db.Usuarios.AnyAsync(
+            u => u.IdUsuario == idUsuario && u.Rol == RolUsuario.TRABAJADOR,
+            cancellationToken);
+
+        if (!existe)
+        {
+            return DocumentoResult.Fail(
+                404,
+                "El trabajador no existe.",
+                "Trabajador no encontrado");
+        }
+
+        return await _documento.CargarAsync(
+            idUsuario,
+            idAdmin,
+            subidoPorEsAdmin: true,
+            request,
+            cancellationToken);
     }
 
     private async Task<(List<TrabajadorCalculado> Todos, List<TrabajadorCalculado> Filtrados)>

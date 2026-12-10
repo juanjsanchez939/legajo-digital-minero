@@ -88,3 +88,38 @@ public sealed record DashboardResponse(
     IReadOnlyList<DocumentoResponse> Documentos,
     IReadOnlyList<TipoDocumentoResponse> DocumentosFaltantes,
     DateTime FechaSincronizacionUtc);
+
+public sealed class CrearTipoDocumentoRequest
+{
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(100)]
+    public string Nombre { get; set; } = string.Empty;
+
+    [StringLength(255)]
+    public string? Descripcion { get; set; }
+
+    public bool Obligatorio { get; set; } = true;
+
+    [Range(0, 365)]
+    public int DiasAviso { get; set; } = 15;
+}
+
+public sealed class ActualizarTipoDocumentoRequest
+{
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(100)]
+    public string Nombre { get; set; } = string.Empty;
+
+    [StringLength(255)]
+    public string? Descripcion { get; set; }
+
+    public bool Obligatorio { get; set; } = true;
+
+    [Range(0, 365)]
+    public int DiasAviso { get; set; } = 15;
+}
+
+public sealed class CambiarActivoTipoDocumentoRequest
+{
+    public bool Activo { get; set; }
+}
