@@ -49,7 +49,7 @@ public sealed class PadronService
         var (_, filtrados) = await CalcularPadronAsync(query, cancellationToken);
 
         var sb = new StringBuilder();
-        sb.AppendLine("DNI,Nombre Completo,Especialidad,Telefono,Email,Estado Laboral,Semaforo General,Vigentes,Pendientes,Vencidos/Faltantes");
+        sb.AppendLine("DNI,Nombre Completo,Especialidad,Telefono,Email,Estado Laboral,Semaforo General,Vigentes,Próximos,Pendientes,Observados,Vencidos,Faltantes");
 
         foreach (var item in filtrados)
         {
@@ -61,8 +61,11 @@ public sealed class PadronService
               .Append(item.Usuario.Activo ? "ACTIVO" : "INACTIVO").Append(',')
               .Append(item.Semaforo).Append(',')
               .Append(item.Contadores.Vigentes).Append(',')
-              .Append(item.Contadores.Proximos + item.Contadores.Pendientes).Append(',')
-              .Append(item.Contadores.Vencidos + item.Contadores.Faltantes)
+              .Append(item.Contadores.Proximos).Append(',')
+              .Append(item.Contadores.Pendientes).Append(',')
+              .Append(item.Contadores.Observados).Append(',')
+              .Append(item.Contadores.Vencidos).Append(',')
+              .Append(item.Contadores.Faltantes)
               .AppendLine();
         }
 

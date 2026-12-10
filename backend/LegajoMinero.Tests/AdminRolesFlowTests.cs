@@ -193,6 +193,29 @@ public class AdminRolesFlowTests
     }
 
     [Fact]
+    public async Task Admin_ExportaCsvConColumnasSeparadas()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true, diasAviso: 15);
+        var worker = factory.SeedWorker("99999999", "Juan Pérez");
+        factory.SeedDocumento(
+            worker.IdUsuario,
+            tipo.IdTipoDocumento,
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
+            EstadoRevision.PENDIENTE);
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var response = await admin.GetAsync("/api/admin/trabajadores/exportar-csv");
+        response.EnsureSuccessStatusCode();
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        var texto = Encoding.UTF8.GetString(bytes[3..]);
+
+        Assert.Contains("Vigentes,Próximos,Pendientes,Observados,Vencidos,Faltantes", texto);
+        Assert.Contains("Juan Pérez", texto);
+    }
+
+    [Fact]
     public async Task Admin_ExportaCsvConBomYEscapaFormulas()
     {
         using var factory = new ApiFactory();
