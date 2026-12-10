@@ -4,11 +4,9 @@ using System.Net.Http.Json;
 using LegajoMinero.Api.Application.DTOs;
 using LegajoMinero.Api.Application.Interfaces;
 using LegajoMinero.Api.Application.Services;
-using LegajoMinero.Api.Domain.Entities;
 using LegajoMinero.Api.Domain.Enums;
 using LegajoMinero.Api.Infrastructure.Data;
 using LegajoMinero.Api.Infrastructure.Security;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -189,7 +187,6 @@ public class AdminDocumentosFlowTests
         var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>();
         var encryption = scope.ServiceProvider.GetRequiredService<AesEncryptionService>();
         var storage = scope.ServiceProvider.GetRequiredService<IAlmacenamientoService>();
-        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
 
         await using (var db = new FailOnSecondSaveDbContext(options, encryption))
         {
@@ -198,10 +195,10 @@ public class AdminDocumentosFlowTests
                 db, factory.EmailService, NullLogger<NotificacionService>.Instance);
             var documentoService = new DocumentoService(
                 db, storage, auditoria, NullLogger<DocumentoService>.Instance);
-            var admin = new AdminService(db, auditoria, hasher, notificacion, documentoService);
+            var legajo = new LegajoService(db, auditoria, notificacion, documentoService);
 
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                admin.RevisarDocumentoAsync(documento.IdDocumento, new RevisarDocumentoRequest
+                legajo.RevisarDocumentoAsync(documento.IdDocumento, new RevisarDocumentoRequest
                 {
                     EstadoRevision = "VALIDADO"
                 }));
