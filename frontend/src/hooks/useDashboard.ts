@@ -7,10 +7,11 @@ import {
   validarFechaDispositivo,
 } from '@/lib/semaforo';
 import { useOffline } from '@/contexts/OfflineContext';
-import type { DashboardResponse } from '@/types';
+import type { DashboardResponse, TipoDocumento } from '@/types';
 
 interface UseDashboardResult {
   dashboard: DashboardResponse | null;
+  tiposDocumento: TipoDocumento[];
   loading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
@@ -19,6 +20,7 @@ interface UseDashboardResult {
 export function useDashboard(): UseDashboardResult {
   const { isOffline } = useOffline();
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
+  const [tiposDocumento, setTiposDocumento] = useState<TipoDocumento[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +48,7 @@ export function useDashboard(): UseDashboardResult {
       snapshot.tiposDocumento
     );
 
+    setTiposDocumento(snapshot.tiposDocumento);
     setDashboard({
       ...snapshot.dashboard,
       documentos,
@@ -68,8 +71,12 @@ export function useDashboard(): UseDashboardResult {
     }
 
     try {
-      const data = await apiFetch<DashboardResponse>('/api/usuarios/mi-dashboard');
+      const [data, tipos] = await Promise.all([
+        apiFetch<DashboardResponse>('/api/usuarios/mi-dashboard'),
+        apiFetch<TipoDocumento[]>('/api/tipos-documento'),
+      ]);
       setDashboard(data);
+      setTiposDocumento(Array.isArray(tipos) ? tipos : []);
       setError(null);
 
       // Merge parcial: la creación completa del snapshot es tarea de useOfflineSync
@@ -78,6 +85,7 @@ export function useDashboard(): UseDashboardResult {
         await guardarSnapshot({
           ...existente,
           dashboard: data,
+          tiposDocumento: Array.isArray(tipos) ? tipos : existente.tiposDocumento,
           ultimaSyncServidor: data.fechaSincronizacionUtc,
         });
       }
@@ -96,5 +104,5 @@ export function useDashboard(): UseDashboardResult {
     void refetch();
   }, [refetch]);
 
-  return { dashboard, loading, error, refetch };
+  return { dashboard, tiposDocumento, loading, error, refetch };
 }
