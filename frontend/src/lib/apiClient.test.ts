@@ -44,4 +44,30 @@ describe('apiFetch', () => {
 
     await expect(apiFetch('/api/test')).rejects.toThrow('Bad Request');
   });
+
+  it('debe retornar undefined si la respuesta es 204 sin cuerpo', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+      json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
+    });
+    globalThis.fetch = mockFetch;
+
+    const resultado = await apiFetch('/api/auth/logout', { method: 'POST' });
+    expect(resultado).toBeUndefined();
+  });
+
+  it('no debe reintentar refresh en 401 si reintentar401 es false', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve({ message: 'Correo o contraseña incorrectos.' }),
+    });
+    globalThis.fetch = mockFetch;
+
+    await expect(
+      apiFetch('/api/auth/login', { method: 'POST' }, { reintentar401: false })
+    ).rejects.toThrow('Correo o contraseña incorrectos.');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
 });

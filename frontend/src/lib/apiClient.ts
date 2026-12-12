@@ -5,10 +5,17 @@ export class OfflineError extends Error {
   }
 }
 
+export interface ApiFetchConfig {
+  /** Si es false, un 401 no dispara el refresh de token (usar en endpoints de auth). */
+  reintentar401?: boolean;
+}
+
 export async function apiFetch<T>(
   url: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  config: ApiFetchConfig = {}
 ): Promise<T> {
+  const { reintentar401 = true } = config;
   const token = localStorage.getItem('accessToken');
   
   const headers = new Headers(options.headers);
@@ -22,17 +29,21 @@ export async function apiFetch<T>(
   try {
     const response = await fetch(url, { ...options, headers });
     
-    if (response.status === 401) {
+    if (response.status === 401 && reintentar401) {
       const refreshed = await intentarRefreshToken();
       if (!refreshed) {
         throw new Error('Sesión expirada');
       }
-      return apiFetch<T>(url, options);
+      return apiFetch<T>(url, options, config);
     }
     
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Error en la solicitud' }));
       throw new Error(error.message || `HTTP ${response.status}`);
+    }
+    
+    if (response.status === 204) {
+      return undefined as T;
     }
     
     return await response.json();
