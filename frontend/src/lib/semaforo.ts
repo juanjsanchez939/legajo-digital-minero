@@ -14,7 +14,7 @@ export function validarFechaDispositivo(ultimaSyncServidor: string): { valido: b
   return { valido: true };
 }
 
-function obtenerHoyEnSanJuan(): string {
+export function obtenerHoyEnSanJuan(): string {
   return new Date().toLocaleDateString('en-CA', {
     timeZone: 'America/Argentina/San_Juan'
   });

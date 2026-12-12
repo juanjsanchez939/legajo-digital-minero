@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { OfflineProvider, useOffline } from './OfflineContext';
 import { guardarSnapshot, limpiarSnapshot } from '@/lib/offlineDb';
@@ -99,8 +99,7 @@ describe('OfflineContext', () => {
     await guardarSnapshot(makeSnapshot(iso));
 
     const { result } = renderHook(() => useOffline(), { wrapper });
-    await flush();
-    expect(result.current.ultimaSync).toBe(iso);
+    await waitFor(() => expect(result.current.ultimaSync).toBe(iso));
   });
 
   it('errorFecha se setea si la fecha del dispositivo es anterior a ultimaSync', async () => {
@@ -108,8 +107,7 @@ describe('OfflineContext', () => {
     await guardarSnapshot(makeSnapshot(futuro));
 
     const { result } = renderHook(() => useOffline(), { wrapper });
-    await flush();
-    expect(result.current.errorFecha).not.toBeNull();
+    await waitFor(() => expect(result.current.errorFecha).not.toBeNull());
     expect(result.current.errorFecha).toContain('fecha');
   });
 
