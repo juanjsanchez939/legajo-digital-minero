@@ -46,6 +46,11 @@ function leerUsuarioGuardado(): Usuario | null {
   }
 }
 
+/** Lee el usuario persistido en localStorage (usado por useOfflineSync). */
+export function obtenerUsuarioLocal(): Usuario | null {
+  return leerUsuarioGuardado();
+}
+
 function guardarSesion(respuesta: AuthResponse): void {
   localStorage.setItem(TOKEN_KEY, respuesta.accessToken);
   localStorage.setItem(REFRESH_KEY, respuesta.refreshToken);
