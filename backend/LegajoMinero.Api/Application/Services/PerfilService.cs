@@ -24,15 +24,18 @@ public sealed class PerfilService
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly IAlmacenamientoService _almacenamiento;
+    private readonly SesionService _sesiones;
 
     public PerfilService(
         AppDbContext db,
         IPasswordHasher<Usuario> hasher,
-        IAlmacenamientoService almacenamiento)
+        IAlmacenamientoService almacenamiento,
+        SesionService sesiones)
     {
         _db = db;
         _hasher = hasher;
         _almacenamiento = almacenamiento;
+        _sesiones = sesiones;
     }
 
     public async Task<PerfilResult<PerfilUsuarioResponse>> ObtenerAsync(
@@ -92,6 +95,8 @@ public sealed class PerfilService
         }
 
         usuario.ContrasenaHash = _hasher.HashPassword(usuario, request.NuevaContrasena);
+        // Un cambio de contraseña revoca las sesiones activas (refresh tokens)
+        await _sesiones.InvalidarAsync(idUsuario, ct);
         await _db.SaveChangesAsync(ct);
         return PerfilResult<bool>.Ok(true, 204);
     }

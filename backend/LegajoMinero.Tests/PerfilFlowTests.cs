@@ -141,6 +141,29 @@ public class PerfilFlowTests
     }
 
     [Fact]
+    public async Task CambiarContrasena_RevocaRefreshTokensAnteriores()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.CreateWorkerClientAsync();
+        var auth = factory.LastWorkerAuth;
+
+        var response = await client.PostAsJsonAsync("/api/usuarios/cambiar-contrasena", new CambiarContrasenaRequest
+        {
+            ContrasenaActual = "ClaveSegura123",
+            NuevaContrasena = "NuevaClave456"
+        });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        using var anon = factory.CreateClient();
+        var refresh = await anon.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest
+        {
+            RefreshToken = auth!.RefreshToken
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+    }
+
+    [Fact]
     public async Task FotoPerfil_SubirYDescargar()
     {
         using var factory = new ApiFactory();
