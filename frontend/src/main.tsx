@@ -1,18 +1,19 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
-import VerificacionPlaceholder from './pages/VerificacionPlaceholder.tsx'
+import { AuthProvider } from './contexts/AuthContext.tsx'
+import { OfflineProvider } from './contexts/OfflineContext.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<App />} />
-        <Route path="/verificacion/:token" element={<VerificacionPlaceholder />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <AuthProvider>
+        <OfflineProvider>
+          <App />
+        </OfflineProvider>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 )
