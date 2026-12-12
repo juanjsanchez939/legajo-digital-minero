@@ -89,6 +89,11 @@ export interface VerificacionResponse {
   }>;
 }
 
+export interface MisAlertasResponse {
+  sinLeer: number;
+  alertas: Alerta[];
+}
+
 export interface OfflineSnapshot {
   usuario: Usuario;
   documentos: Documento[];
