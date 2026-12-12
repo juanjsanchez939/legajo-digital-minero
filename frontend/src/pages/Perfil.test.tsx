@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Perfil from './Perfil';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { guardarSnapshot, limpiarSnapshot } from '@/lib/offlineDb';
+import type { OfflineSnapshot } from '@/types';
 
 const perfilFixture = {
   idUsuario: 1,
@@ -50,6 +52,39 @@ function mockApi() {
   });
 }
 
+function snapshotPerfil(): OfflineSnapshot {
+  return {
+    usuario: {
+      idUsuario: 1,
+      nombreCompleto: 'Juan Perez',
+      dni: '30123456',
+      email: 'juan@test.com',
+      telefono: '2641234567',
+      especialidad: 'Operador',
+      rol: 'TRABAJADOR',
+      qrToken: 'qr-abc',
+      activo: true,
+      recibirAlertasEmail: true,
+    },
+    documentos: [],
+    tiposDocumento: [],
+    alertas: [],
+    dashboard: {
+      semaforo: 'VERDE',
+      vigentes: 0,
+      proximos: 0,
+      vencidos: 0,
+      pendientes: 0,
+      observados: 0,
+      faltantes: 0,
+      documentos: [],
+      documentosFaltantes: [],
+      fechaSincronizacionUtc: new Date().toISOString(),
+    },
+    ultimaSyncServidor: new Date().toISOString(),
+  };
+}
+
 function renderPerfil() {
   return render(
     <MemoryRouter initialEntries={['/perfil']}>
@@ -64,9 +99,10 @@ function renderPerfil() {
 }
 
 describe('Perfil', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     vi.restoreAllMocks();
+    await limpiarSnapshot();
   });
 
   it('carga el perfil y muestra el DNI como solo lectura', async () => {
@@ -167,5 +203,22 @@ describe('Perfil', () => {
     await waitFor(() => expect(screen.getByText('página de login')).toBeDefined());
     expect(localStorage.getItem('accessToken')).toBeNull();
     expect(peticiones.some((p) => p.url.includes('/api/auth/logout'))).toBe(true);
+  });
+
+  it('offline: muestra el perfil del snapshot en modo solo lectura', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
+    await guardarSnapshot(snapshotPerfil());
+    renderPerfil();
+
+    const nombre = (await screen.findByLabelText(/nombre completo/i)) as HTMLInputElement;
+    expect(nombre.value).toBe('Juan Perez');
+    expect((screen.getByLabelText(/teléfono/i) as HTMLInputElement).value).toBe(
+      '2641234567'
+    );
+    expect(screen.getByRole('button', { name: /guardar cambios/i })).toHaveProperty(
+      'disabled',
+      true
+    );
+    expect(screen.getByText(/solo lectura/i)).toBeDefined();
   });
 });

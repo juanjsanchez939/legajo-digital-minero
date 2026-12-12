@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiFetch } from '@/lib/apiClient';
+import { apiFetch, OfflineError } from '@/lib/apiClient';
+import { obtenerSnapshot } from '@/lib/offlineDb';
 import { useAuth } from '@/contexts/AuthContext';
 import { validarArchivo } from '@/hooks/useDocumentos';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ export default function Perfil() {
   const navigate = useNavigate();
   const [perfil, setPerfil] = useState<PerfilUsuario | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [soloLectura, setSoloLectura] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
 
@@ -33,17 +35,31 @@ export default function Perfil() {
 
   useEffect(() => {
     let cancelado = false;
+
+    const aplicarPerfil = (data: PerfilUsuario) => {
+      setPerfil(data);
+      setNombreCompleto(data.nombreCompleto);
+      setTelefono(data.telefono);
+      setEspecialidad(data.especialidad ?? '');
+      setRecibirAlertasEmail(data.recibirAlertasEmail);
+    };
+
     void (async () => {
       try {
         const data = await apiFetch<PerfilUsuario>('/api/usuarios/mi-perfil');
-        if (cancelado) return;
-        setPerfil(data);
-        setNombreCompleto(data.nombreCompleto);
-        setTelefono(data.telefono);
-        setEspecialidad(data.especialidad ?? '');
-        setRecibirAlertasEmail(data.recibirAlertasEmail);
+        if (!cancelado) aplicarPerfil(data);
       } catch (e) {
-        if (!cancelado) {
+        if (cancelado) return;
+        if (e instanceof OfflineError) {
+          const snapshot = await obtenerSnapshot();
+          if (cancelado) return;
+          if (snapshot) {
+            aplicarPerfil(snapshot.usuario);
+            setSoloLectura(true);
+          } else {
+            setError('Sin conexión y sin datos guardados del perfil.');
+          }
+        } else {
           setError(e instanceof Error ? e.message : 'Error al cargar el perfil');
         }
       } finally {
@@ -154,6 +170,16 @@ export default function Perfil() {
     <div className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold text-[#0f2e5a]">Mi perfil</h2>
 
+      {soloLectura && (
+        <div
+          role="status"
+          className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-700"
+        >
+          Modo solo lectura — sin conexión. Los datos se muestran desde el
+          último snapshot y no se pueden modificar.
+        </div>
+      )}
+
       {error && (
         <div role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
@@ -180,6 +206,7 @@ export default function Perfil() {
               <Input
                 id="nombre"
                 value={nombreCompleto}
+                disabled={soloLectura}
                 onChange={(e) => setNombreCompleto(e.target.value)}
               />
             </div>
@@ -199,6 +226,7 @@ export default function Perfil() {
                   id="telefono"
                   type="tel"
                   value={telefono}
+                  disabled={soloLectura}
                   onChange={(e) => setTelefono(e.target.value)}
                 />
               </div>
@@ -218,6 +246,7 @@ export default function Perfil() {
               <Input
                 id="especialidad"
                 value={especialidad}
+                disabled={soloLectura}
                 onChange={(e) => setEspecialidad(e.target.value)}
               />
             </div>
@@ -230,6 +259,7 @@ export default function Perfil() {
                 id="foto"
                 type="file"
                 accept=".jpg,.jpeg,.png"
+                disabled={soloLectura}
                 onChange={(e) => setFoto(e.target.files?.[0] ?? null)}
               />
               <p className="text-xs text-slate-400">JPG o PNG · máx. 5 MB</p>
@@ -239,12 +269,13 @@ export default function Perfil() {
               <input
                 type="checkbox"
                 checked={recibirAlertasEmail}
+                disabled={soloLectura}
                 onChange={(e) => setRecibirAlertasEmail(e.target.checked)}
               />
               Recibir alertas por correo electrónico
             </label>
 
-            <Button type="submit" disabled={guardando} className="bg-[#0f2e5a]">
+            <Button type="submit" disabled={guardando || soloLectura} className="bg-[#0f2e5a]">
               {guardando ? 'Guardando…' : 'Guardar cambios'}
             </Button>
           </form>
@@ -279,6 +310,7 @@ export default function Perfil() {
                 type="password"
                 autoComplete="current-password"
                 value={contrasenaActual}
+                disabled={soloLectura}
                 onChange={(e) => setContrasenaActual(e.target.value)}
               />
             </div>
@@ -292,6 +324,7 @@ export default function Perfil() {
                 type="password"
                 autoComplete="new-password"
                 value={nuevaContrasena}
+                disabled={soloLectura}
                 onChange={(e) => setNuevaContrasena(e.target.value)}
               />
             </div>
@@ -305,11 +338,12 @@ export default function Perfil() {
                 type="password"
                 autoComplete="new-password"
                 value={confirmarContrasena}
+                disabled={soloLectura}
                 onChange={(e) => setConfirmarContrasena(e.target.value)}
               />
             </div>
 
-            <Button type="submit" variant="outline" disabled={cambiandoPass}>
+            <Button type="submit" variant="outline" disabled={cambiandoPass || soloLectura}>
               {cambiandoPass ? 'Cambiando…' : 'Cambiar contraseña'}
             </Button>
           </form>

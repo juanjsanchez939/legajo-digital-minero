@@ -9,6 +9,7 @@ import type {
   Alerta,
   DashboardResponse,
   Documento,
+  PerfilUsuario,
   TipoDocumento,
   Usuario,
 } from '@/types';
@@ -51,6 +52,19 @@ const alerta: Alerta = {
 
 const FECHA_SYNC = new Date().toISOString();
 
+const perfil: PerfilUsuario = {
+  idUsuario: 1,
+  nombreCompleto: 'Juan Perez',
+  dni: '30123456',
+  email: 'juan@test.com',
+  telefono: '2641234567',
+  especialidad: 'Operador',
+  rol: 'TRABAJADOR',
+  qrToken: 'qr-abc',
+  activo: true,
+  recibirAlertasEmail: true,
+};
+
 const dashboard: DashboardResponse = {
   semaforo: 'VERDE',
   vigentes: 1,
@@ -74,6 +88,9 @@ function mockFetchRutas() {
     }
     if (url.includes('mis-alertas')) {
       return respuesta({ sinLeer: 1, alertas: [alerta] });
+    }
+    if (url.includes('mi-perfil')) {
+      return respuesta(perfil);
     }
     return Promise.reject(new Error(`Ruta no mockeada: ${url}`));
   });
@@ -124,7 +141,11 @@ describe('useOfflineSync', () => {
     vi.restoreAllMocks();
     await limpiarSnapshot();
     setOnline(true);
-    localStorage.setItem('usuario', JSON.stringify(usuario));
+    // Señuelo: si el snapshot usa localStorage en vez de mi-perfil, el test falla
+    localStorage.setItem(
+      'usuario',
+      JSON.stringify({ ...usuario, telefono: '0000000000' })
+    );
   });
 
   it('online al montar: sincroniza y guarda el snapshot completo', async () => {
@@ -138,6 +159,8 @@ describe('useOfflineSync', () => {
 
     const snapshot = await obtenerSnapshot();
     expect(snapshot?.usuario.idUsuario).toBe(1);
+    expect(snapshot?.usuario.telefono).toBe('2641234567'); // viene de mi-perfil
+    expect(snapshot?.usuario.qrToken).toBe('qr-abc');
     expect(snapshot?.documentos).toHaveLength(1);
     expect(snapshot?.tiposDocumento).toHaveLength(1);
     expect(snapshot?.alertas).toHaveLength(1);
@@ -206,9 +229,16 @@ describe('useOfflineSync', () => {
     expect(dashboards).toHaveLength(1);
   });
 
-  it('sin usuario local: no guarda snapshot y expone error', async () => {
-    localStorage.removeItem('usuario');
-    mockFetchRutas();
+  it('si falla mi-perfil: no guarda snapshot y expone error', async () => {
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('mi-perfil')) {
+        return Promise.reject(new Error('perfil caído'));
+      }
+      if (url.includes('mi-dashboard')) return respuesta(dashboard);
+      if (url.includes('tipos-documento')) return respuesta(tipos);
+      if (url.includes('mis-alertas')) return respuesta({ sinLeer: 0, alertas: [] });
+      return Promise.reject(new Error(`Ruta no mockeada: ${url}`));
+    });
 
     const { result } = renderHook(() => useOfflineSync(), { wrapper });
     await waitFor(() => expect(result.current.error).not.toBeNull(), {

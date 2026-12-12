@@ -89,17 +89,8 @@ export interface VerificacionResponse {
   }>;
 }
 
-export interface PerfilUsuario {
-  idUsuario: number;
-  nombreCompleto: string;
-  dni: string;
-  email: string;
-  telefono: string;
-  especialidad?: string;
-  fotoPerfilUrl?: string;
-  recibirAlertasEmail: boolean;
-  rol: RolUsuario;
-}
+/** El perfil que devuelve el backend tiene la misma forma que el usuario de sesión. */
+export type PerfilUsuario = Usuario;
 
 export interface MisAlertasResponse {
   sinLeer: number;

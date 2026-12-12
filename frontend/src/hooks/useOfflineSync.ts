@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, OfflineError } from '@/lib/apiClient';
 import { guardarSnapshot } from '@/lib/offlineDb';
 import { useOffline } from '@/contexts/OfflineContext';
-import { obtenerUsuarioLocal } from '@/contexts/AuthContext';
 import type {
   DashboardResponse,
   MisAlertasResponse,
   OfflineSnapshot,
+  PerfilUsuario,
   TipoDocumento,
 } from '@/types';
 
@@ -35,20 +35,15 @@ export function useOfflineSync(): UseOfflineSyncResult {
     setSincronizando(true);
 
     try {
-      const [dash, tipos, misAlertas] = await Promise.all([
+      const [dash, tipos, misAlertas, perfil] = await Promise.all([
         apiFetch<DashboardResponse>('/api/usuarios/mi-dashboard'),
         apiFetch<TipoDocumento[]>('/api/tipos-documento'),
         apiFetch<MisAlertasResponse>('/api/alertas/mis-alertas'),
+        apiFetch<PerfilUsuario>('/api/usuarios/mi-perfil'),
       ]);
 
-      const usuario = obtenerUsuarioLocal();
-      if (!usuario) {
-        setError('No hay una sesión activa para sincronizar');
-        return;
-      }
-
       const snapshot: OfflineSnapshot = {
-        usuario,
+        usuario: perfil,
         documentos: dash.documentos,
         tiposDocumento: tipos,
         alertas: misAlertas.alertas,

@@ -83,6 +83,9 @@ function mockApi() {
     if (url.includes('tipos-documento')) {
       return json(tipos);
     }
+    if (url.includes('mi-perfil')) {
+      return json(authResponse.usuario);
+    }
     return Promise.reject(new Error(`Ruta no mockeada: ${url}`));
   });
 }
