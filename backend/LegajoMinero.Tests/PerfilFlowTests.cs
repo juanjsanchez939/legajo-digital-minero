@@ -37,6 +37,8 @@ public class PerfilFlowTests
         Assert.Equal("2641234567", perfil.Telefono);
         Assert.True(perfil.RecibirAlertasEmail);
         Assert.Equal("TRABAJADOR", perfil.Rol);
+        Assert.NotEqual(Guid.Empty, perfil.QrToken);
+        Assert.True(perfil.Activo);
     }
 
     [Fact]

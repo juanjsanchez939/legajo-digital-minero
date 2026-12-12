@@ -11,7 +11,9 @@ public sealed record PerfilUsuarioResponse(
     string? Especialidad,
     string? FotoPerfilUrl,
     bool RecibirAlertasEmail,
-    string Rol);
+    string Rol,
+    Guid QrToken,
+    bool Activo);
 
 public sealed class ActualizarPerfilRequest
 {

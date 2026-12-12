@@ -176,5 +176,7 @@ public sealed class PerfilService
         usuario.Especialidad,
         usuario.FotoPerfilUrl,
         usuario.RecibirAlertasEmail,
-        usuario.Rol.ToString());
+        usuario.Rol.ToString(),
+        usuario.QrToken,
+        usuario.Activo);
 }
