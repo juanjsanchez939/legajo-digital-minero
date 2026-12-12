@@ -84,6 +84,7 @@ builder.Services.AddScoped<DocumentoService>();
 builder.Services.AddScoped<DocumentoCargaService>();
 builder.Services.AddScoped<DocumentoArchivoService>();
 builder.Services.AddScoped<UsuarioService>();
+builder.Services.AddScoped<PerfilService>();
 builder.Services.AddScoped<QRService>();
 builder.Services.AddScoped<VerificacionService>();
 builder.Services.AddScoped<AuditoriaService>();
