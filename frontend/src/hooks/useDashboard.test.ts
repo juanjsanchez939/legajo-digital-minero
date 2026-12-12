@@ -113,17 +113,17 @@ describe('useDashboard', () => {
     );
   });
 
-  it('online: actualiza el snapshot existente con el dashboard y la ultimaSync del servidor', async () => {
-    await guardarSnapshot(makeSnapshot());
-    const dashboard = makeDashboard({ vigentes: 5 });
-    mockFetchJson(dashboard);
+  it('online: no escribe el snapshot (useOfflineSync es el único escritor)', async () => {
+    const original = makeSnapshot();
+    await guardarSnapshot(original);
+    mockFetchJson(makeDashboard({ vigentes: 5 }));
 
     const { result } = renderHook(() => useDashboard(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     const snapshot = await obtenerSnapshot();
-    expect(snapshot?.dashboard.vigentes).toBe(5);
-    expect(snapshot?.ultimaSyncServidor).toBe(dashboard.fechaSincronizacionUtc);
+    expect(snapshot?.dashboard.vigentes).toBe(0);
+    expect(snapshot?.ultimaSyncServidor).toBe(original.ultimaSyncServidor);
   });
 
   it('offline: usa el snapshot y recalcula el semáforo localmente (vencido → ROJO)', async () => {

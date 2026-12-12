@@ -101,7 +101,7 @@ describe('useAlertas', () => {
     );
   });
 
-  it('online: actualiza el snapshot existente con las alertas', async () => {
+  it('online: no escribe el snapshot (useOfflineSync es el único escritor)', async () => {
     await guardarSnapshot(makeSnapshot([]));
     mockFetchJson({ sinLeer: 1, alertas: [alertaSinLeer] });
 
@@ -109,7 +109,7 @@ describe('useAlertas', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     const snapshot = await obtenerSnapshot();
-    expect(snapshot?.alertas).toHaveLength(1);
+    expect(snapshot?.alertas).toHaveLength(0);
   });
 
   it('offline: usa las alertas del snapshot y calcula sinLeer', async () => {

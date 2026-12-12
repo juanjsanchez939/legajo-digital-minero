@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, OfflineError } from '@/lib/apiClient';
-import { obtenerSnapshot, guardarSnapshot } from '@/lib/offlineDb';
+import { obtenerSnapshot } from '@/lib/offlineDb';
 import { calcularEstadoOffline, validarFechaDispositivo } from '@/lib/semaforo';
 import { useOffline } from '@/contexts/OfflineContext';
 import type { DashboardResponse, Documento, TipoDocumento } from '@/types';
@@ -97,18 +97,6 @@ export function useDocumentos(): UseDocumentosResult {
       setDocumentos(dash.documentos);
       setTiposDocumento(tipos);
       setError(null);
-
-      // Merge parcial: la creación completa del snapshot es tarea de useOfflineSync
-      const existente = await obtenerSnapshot();
-      if (existente) {
-        await guardarSnapshot({
-          ...existente,
-          dashboard: dash,
-          documentos: dash.documentos,
-          tiposDocumento: tipos,
-          ultimaSyncServidor: dash.fechaSincronizacionUtc,
-        });
-      }
     } catch (e) {
       if (e instanceof OfflineError) {
         await cargarDesdeSnapshot();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, OfflineError } from '@/lib/apiClient';
-import { obtenerSnapshot, guardarSnapshot } from '@/lib/offlineDb';
+import { obtenerSnapshot } from '@/lib/offlineDb';
 import { useOffline } from '@/contexts/OfflineContext';
 import type { Alerta, MisAlertasResponse } from '@/types';
 
@@ -50,12 +50,6 @@ export function useAlertas(): UseAlertasResult {
       const data = await apiFetch<MisAlertasResponse>('/api/alertas/mis-alertas');
       setAlertas(data.alertas);
       setError(null);
-
-      // Merge parcial: la creación completa del snapshot es tarea de useOfflineSync
-      const existente = await obtenerSnapshot();
-      if (existente) {
-        await guardarSnapshot({ ...existente, alertas: data.alertas });
-      }
     } catch (e) {
       if (e instanceof OfflineError) {
         await cargarDesdeSnapshot();

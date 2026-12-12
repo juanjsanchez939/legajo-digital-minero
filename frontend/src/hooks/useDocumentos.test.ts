@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { useDocumentos } from './useDocumentos';
 import { OfflineProvider } from '@/contexts/OfflineContext';
-import { guardarSnapshot, limpiarSnapshot } from '@/lib/offlineDb';
+import { guardarSnapshot, obtenerSnapshot, limpiarSnapshot } from '@/lib/offlineDb';
 import type {
   DashboardResponse,
   Documento,
@@ -128,6 +128,22 @@ describe('useDocumentos', () => {
     expect(result.current.documentos[0]?.tipoNombre).toBe('Libreta Sanitaria');
     expect(result.current.tiposDocumento).toHaveLength(1);
     expect(result.current.error).toBeNull();
+  });
+
+  it('online: no escribe el snapshot (useOfflineSync es el único escritor)', async () => {
+    await guardarSnapshot(
+      makeSnapshot({ documentos: [], tiposDocumento: [] })
+    );
+    mockFetchRutas({
+      'mi-dashboard': { data: dashboard },
+      'tipos-documento': { data: tipos },
+    });
+
+    const { result } = renderHook(() => useDocumentos(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const snapshot = await obtenerSnapshot();
+    expect(snapshot?.documentos).toHaveLength(0);
   });
 
   it('offline: usa el snapshot y recalcula el estado del documento', async () => {
