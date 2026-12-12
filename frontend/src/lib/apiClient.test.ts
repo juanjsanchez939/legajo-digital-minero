@@ -57,6 +57,22 @@ describe('apiFetch', () => {
     expect(resultado).toBeUndefined();
   });
 
+  it('no debe forzar Content-Type JSON si el body es FormData', async () => {
+    const form = new FormData();
+    form.append('idTipoDocumento', '1');
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: () => Promise.resolve({}),
+    });
+    globalThis.fetch = mockFetch;
+
+    await apiFetch('/api/documentos/cargar', { method: 'POST', body: form });
+
+    const headers = mockFetch.mock.calls[0][1].headers as Headers;
+    expect(headers.has('Content-Type')).toBe(false);
+  });
+
   it('no debe reintentar refresh en 401 si reintentar401 es false', async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: false,
