@@ -10,7 +10,7 @@ import Alertas from './pages/Alertas';
 import QR from './pages/QR';
 import Perfil from './pages/Perfil';
 import BusquedaDni from './pages/garita/BusquedaDni';
-import VerificacionPlaceholder from './pages/VerificacionPlaceholder';
+import Verificacion from './pages/garita/Verificacion';
 
 function App() {
   return (
@@ -19,7 +19,8 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/registro" element={<Registro />} />
       <Route path="/recuperar" element={<RecuperarContrasena />} />
-      <Route path="/verificacion/:qrToken" element={<VerificacionPlaceholder />} />
+      <Route path="/verificacion/:qrToken" element={<Verificacion />} />
+      <Route path="/garita" element={<BusquedaDni />} />
 
       {/* Rutas protegidas del trabajador (con modo solo lectura offline) */}
       <Route
@@ -34,7 +35,6 @@ function App() {
         <Route path="/alertas" element={<Alertas />} />
         <Route path="/qr" element={<QR />} />
         <Route path="/perfil" element={<Perfil />} />
-        <Route path="/garita" element={<BusquedaDni />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
