@@ -1,0 +1,89 @@
+# Frontend — PWA "Legajo en el bolsillo"
+
+PWA del trabajador minero: React 19 + Vite + TypeScript + Tailwind CSS 4,
+mobile-first, con modo offline basado en IndexedDB.
+
+## Requisitos
+
+- Node.js 22+ y npm
+- Backend corriendo en `http://localhost:5235` (el proxy `/api` de Vite apunta ahí)
+
+## Desarrollo
+
+```powershell
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## Tests y build
+
+```powershell
+npm run test -- --run   # suite completa (Vitest + React Testing Library + jsdom)
+npm run test            # modo watch
+npm run build           # tsc -b && vite build && service worker (vite-plugin-pwa)
+```
+
+Los tests usan `fake-indexeddb` (configurado en `src/test/setup.ts`) para
+IndexedDB y `@testing-library/user-event` para interacciones.
+
+## Arquitectura
+
+```
+src/
+├─ components/
+│  ├ ui/            # shadcn/ui (button, input, card, dialog, badge)
+│  ├ auth/          # AuthGuard (modo solo-lectura offline con snapshot válido)
+│  ├ layout/        # Header, BottomNav, OfflineIndicator, RelojVivo, InstallButton, AppLayout
+│  ├ dashboard/     # TarjetaSemaforo, ContadoresRapidos, ListaPrioritaria, ResumenDocumental
+│  ├ documentos/    # ListaDocumentos, ModalCargaDocumento, VisorArchivo
+│  ├ alertas/       # TarjetaAlerta, BadgeNoLeidas
+│  └ garita/        # CredencialVerificacion (compartida por QR y DNI)
+├─ contexts/
+│  ├ AuthContext.tsx    # sesión: login/registro/logout, usuario persistido en localStorage
+│  └ OfflineContext.tsx # isOffline, ultimaSync, errorFecha, syncNow()
+├─ hooks/
+│  ├ useDashboard.ts    # fetch online + fallback offline con recálculo local
+│  ├ useDocumentos.ts   # CRUD multipart + validación de archivos (5 MB, JPG/PNG/PDF)
+│  ├ useAlertas.ts      # bandeja + marcar leída/leídas
+│  └ useOfflineSync.ts  # sync automática al volver la conexión (debounce 300 ms)
+├─ lib/
+│  ├ apiClient.ts   # fetch wrapper: auth, refresh en 401 (opt-out), OfflineError, 204, FormData
+│  ├ offlineDb.ts   # snapshot único en IndexedDB (legajo_offline_store)
+│  ├ semaforo.ts    # recálculo local en America/Argentina/San_Juan + validarFechaDispositivo
+│  └ utils.ts       # cn(), formatearFecha/formatearFechaHora
+├─ pages/           # Login, Registro, RecuperarContrasena, Dashboard, Documentos,
+│                   # Alertas, QR, Perfil, garita/{Verificacion,BusquedaDni}
+├─ test/
+│  ├ setup.ts, utils.tsx
+│  └ integration/   # login→dashboard→carga y flujo offline con bloqueo por fecha
+└─ types/index.ts   # tipos compartidos (espejo de los DTOs del backend)
+```
+
+Estado global: Context API + hooks custom (sin librerías externas). Los hooks
+leen del servidor cuando hay conexión y del snapshot de IndexedDB cuando no,
+recalculando el estado de vigencia con la fecha local de San Juan.
+
+## Modo offline
+
+1. Al iniciar sesión (y en cada sync), `useOfflineSync` guarda un snapshot
+   completo: usuario, documentos, tipos, alertas, dashboard y
+   `ultimaSyncServidor` (hora del servidor).
+2. Sin conexión, `AuthGuard` permite el modo solo lectura si existe snapshot.
+3. El semáforo y los estados se recalculan localmente (`lib/semaforo.ts`).
+4. **Anti-manipulación de fecha:** si la fecha del dispositivo es anterior a
+   `ultimaSyncServidor`, la app se bloquea y exige corregir la hora.
+5. Las mutaciones (cargar/renovar/eliminar/marcar) están bloqueadas offline.
+
+## Rutas
+
+| Ruta | Acceso |
+|---|---|
+| `/login`, `/registro`, `/recuperar` | Público |
+| `/verificacion/:qrToken`, `/garita` | Público (garita, rate-limited en backend) |
+| `/dashboard`, `/documentos`, `/alertas`, `/qr`, `/perfil` | AuthGuard (online o solo-lectura offline) |
+
+## PWA
+
+- `vite-plugin-pwa` con `registerType: 'autoUpdate'` (precache del bundle).
+- Manifest: `Legajo en el bolsillo`, theme `#0f2e5a`, iconos 192/512 en `public/icons/`.
+- `InstallButton` captura `beforeinstallprompt` en el header.

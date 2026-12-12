@@ -4,9 +4,13 @@ Billetera digital de acreditación minera para trabajadores de San Juan, Argenti
 Centraliza certificados, controla vencimientos y permite verificar la aptitud con
 un código QR dinámico, incluso sin señal en alta montaña.
 
-> **Estado:** Día 8 de 15 — Parte 3 completada: panel RRHH (padrón, legajos,
-> revisión documental, roles, bajas y CSV), centro de alertas, job diario de
-> vencimientos, backups con verificación y retención documental.
+> **Estado:** Día 12 de 15 — Parte 4 completada: PWA del trabajador (login,
+> registro, dashboard con semáforo de aptitud, documentos con carga/renovación,
+> alertas, QR dinámico con reloj vivo y perfil editable con cambio de
+> contraseña), modo offline con snapshot en IndexedDB, recálculo local del
+> semáforo en hora de San Juan, bloqueo anti-manipulación de fecha y vista
+> pública de garita (QR + búsqueda por DNI). Backend: 145 tests; Frontend:
+> 108 tests.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
 
@@ -167,7 +171,8 @@ dotnet test
 
 ```powershell
 cd frontend
-npm run build
+npm run test -- --run   # 108 tests (Vitest + React Testing Library)
+npm run build           # tsc -b + vite build + service worker
 ```
 
 ## Flujo de trabajo Git
