@@ -89,6 +89,18 @@ export interface VerificacionResponse {
   }>;
 }
 
+export interface PerfilUsuario {
+  idUsuario: number;
+  nombreCompleto: string;
+  dni: string;
+  email: string;
+  telefono: string;
+  especialidad?: string;
+  fotoPerfilUrl?: string;
+  recibirAlertasEmail: boolean;
+  rol: RolUsuario;
+}
+
 export interface MisAlertasResponse {
   sinLeer: number;
   alertas: Alerta[];

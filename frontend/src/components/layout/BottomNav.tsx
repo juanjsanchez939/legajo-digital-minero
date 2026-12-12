@@ -1,5 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { Home, FileText, Bell, QrCode, User } from 'lucide-react';
+import { useAlertas } from '@/hooks/useAlertas';
+import { BadgeNoLeidas } from '@/components/alertas/BadgeNoLeidas';
 
 const items = [
   { to: '/dashboard', label: 'Inicio', icon: Home },
@@ -10,6 +12,8 @@ const items = [
 ];
 
 export function BottomNav() {
+  const { sinLeer } = useAlertas();
+
   return (
     <nav className="sticky bottom-0 z-10 border-t border-slate-200 bg-white">
       <ul className="mx-auto flex max-w-3xl items-center justify-around">
@@ -25,7 +29,15 @@ export function BottomNav() {
                 }`
               }
             >
-              <Icono size={20} aria-hidden />
+              <span className="relative">
+                <Icono size={20} aria-hidden />
+                {label === 'Alertas' && (
+                  <BadgeNoLeidas
+                    cantidad={sinLeer}
+                    className="absolute -right-2.5 -top-1.5"
+                  />
+                )}
+              </span>
               {label}
             </NavLink>
           </li>
