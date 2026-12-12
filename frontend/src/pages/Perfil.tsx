@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '@/lib/apiClient';
+import { useAuth } from '@/contexts/AuthContext';
 import { validarArchivo } from '@/hooks/useDocumentos';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { PerfilUsuario } from '@/types';
 
 export default function Perfil() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const [perfil, setPerfil] = useState<PerfilUsuario | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -131,6 +135,11 @@ export default function Perfil() {
 
   if (cargando) {
     return <p className="p-6 text-center text-sm text-slate-500">Cargando…</p>;
+  }
+
+  async function cerrarSesion() {
+    await logout();
+    navigate('/login', { replace: true });
   }
 
   if (!perfil) {
@@ -306,6 +315,15 @@ export default function Perfil() {
           </form>
         </CardContent>
       </Card>
+
+      <Button
+        type="button"
+        variant="outline"
+        className="border-red-200 text-red-600 hover:bg-red-50"
+        onClick={() => void cerrarSesion()}
+      >
+        Cerrar sesión
+      </Button>
     </div>
   );
 }

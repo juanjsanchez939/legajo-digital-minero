@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Perfil from './Perfil';
+import { AuthProvider } from '@/contexts/AuthContext';
 
 const perfilFixture = {
   idUsuario: 1,
@@ -27,6 +28,9 @@ function mockApi() {
     if (url.includes('cambiar-contrasena')) {
       return Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve(undefined) });
     }
+    if (url.includes('/api/auth/logout')) {
+      return Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve(undefined) });
+    }
     if (url.includes('mi-perfil') && method === 'PUT') {
       const body = JSON.parse(init?.body as string);
       return Promise.resolve({
@@ -48,8 +52,13 @@ function mockApi() {
 
 function renderPerfil() {
   return render(
-    <MemoryRouter>
-      <Perfil />
+    <MemoryRouter initialEntries={['/perfil']}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/perfil" element={<Perfil />} />
+          <Route path="/login" element={<div>página de login</div>} />
+        </Routes>
+      </AuthProvider>
     </MemoryRouter>
   );
 }
@@ -143,5 +152,20 @@ describe('Perfil', () => {
     );
     const put = peticiones.find((p) => p.method === 'PUT');
     expect(JSON.parse(put!.body!)).toMatchObject({ recibirAlertasEmail: false });
+  });
+
+  it('cerrar sesión: llama al logout, limpia la sesión y navega a login', async () => {
+    mockApi();
+    localStorage.setItem('accessToken', 'token-123');
+    localStorage.setItem('refreshToken', 'refresh-123');
+    const user = userEvent.setup();
+    renderPerfil();
+
+    await screen.findByLabelText(/nombre completo/i);
+    await user.click(screen.getByRole('button', { name: /cerrar sesión/i }));
+
+    await waitFor(() => expect(screen.getByText('página de login')).toBeDefined());
+    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(peticiones.some((p) => p.url.includes('/api/auth/logout'))).toBe(true);
   });
 });

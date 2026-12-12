@@ -30,18 +30,23 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
     let cancelado = false;
     void (async () => {
-      if (!isOffline) {
+      try {
+        if (!isOffline) {
+          if (!cancelado) setPermitirOffline(false);
+          return;
+        }
+        const snapshot = await obtenerSnapshot();
+        if (cancelado) return;
+        if (!snapshot) {
+          setPermitirOffline(false);
+          return;
+        }
+        const validacion = validarFechaDispositivo(snapshot.ultimaSyncServidor);
+        setPermitirOffline(validacion.valido);
+      } catch {
+        // Ante cualquier falla (p. ej. IndexedDB corrupta), no se permite el modo offline
         if (!cancelado) setPermitirOffline(false);
-        return;
       }
-      const snapshot = await obtenerSnapshot();
-      if (cancelado) return;
-      if (!snapshot) {
-        setPermitirOffline(false);
-        return;
-      }
-      const validacion = validarFechaDispositivo(snapshot.ultimaSyncServidor);
-      setPermitirOffline(validacion.valido);
     })();
 
     return () => {

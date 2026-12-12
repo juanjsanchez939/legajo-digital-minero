@@ -45,6 +45,45 @@ describe('apiFetch', () => {
     await expect(apiFetch('/api/test')).rejects.toThrow('Bad Request');
   });
 
+  it('debe usar detail de ProblemDetails cuando el backend responde Problem()', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve({
+        type: 'https://tools.ietf.org/html/rfc9110#section-15.5.2',
+        title: 'No autorizado',
+        status: 401,
+        detail: 'Correo o contraseña incorrectos.',
+      }),
+    });
+    globalThis.fetch = mockFetch;
+
+    await expect(
+      apiFetch('/api/auth/login', { method: 'POST' }, { reintentar401: false })
+    ).rejects.toThrow('Correo o contraseña incorrectos.');
+  });
+
+  it('debe usar el primer error de validación cuando el backend responde ValidationProblem', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: () => Promise.resolve({
+        type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
+        title: 'One or more validation errors occurred.',
+        status: 400,
+        errors: {
+          Telefono: ['El teléfono no tiene un formato válido.'],
+          NombreCompleto: ['El nombre debe tener entre 3 y 100 caracteres.'],
+        },
+      }),
+    });
+    globalThis.fetch = mockFetch;
+
+    await expect(apiFetch('/api/usuarios/mi-perfil', { method: 'PUT' })).rejects.toThrow(
+      /formato válido|entre 3 y 100/
+    );
+  });
+
   it('debe retornar undefined si la respuesta es 204 sin cuerpo', async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,

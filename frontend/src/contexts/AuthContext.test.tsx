@@ -97,7 +97,17 @@ describe('AuthContext', () => {
   });
 
   it('login fallido expone el mensaje del servidor y no autentica', async () => {
-    mockFetchRespuesta({ message: 'Correo o contraseña incorrectos.' }, false, 401);
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: () =>
+        Promise.resolve({
+          type: 'about:blank',
+          title: 'No autorizado',
+          status: 401,
+          detail: 'Correo o contraseña incorrectos.',
+        }),
+    });
     const { result } = renderHook(() => useAuth(), { wrapper });
 
     let ok = true;

@@ -159,7 +159,8 @@ describe('Integración: login → dashboard → cargar documento', () => {
       screen.getByLabelText(/^archivo$/i),
       new File(['pdf'], 'nuevo.pdf', { type: 'application/pdf' })
     );
-    await user.click(screen.getByRole('button', { name: /confirmar/i }));
+    await user.click(screen.getByRole('button', { name: /revisar/i }));
+    await user.click(await screen.findByRole('button', { name: /confirmar carga/i }));
 
     // 6. Se envió el FormData al backend
     await waitFor(() =>

@@ -193,22 +193,30 @@ describe('Documentos', () => {
     expect(llamadasCarga).toBe(0);
   });
 
-  it('modal: envío válido sube el documento y cierra el modal', async () => {
+  it('modal: envío válido muestra resumen de confirmación y luego sube el documento', async () => {
     mockRutas([]);
     const user = userEvent.setup();
     renderDocumentos();
     await abrirModalCarga(user);
 
     await user.selectOptions(screen.getByLabelText(/tipo de documento/i), '1');
-    await user.type(
-      screen.getByLabelText(/^fecha de vencimiento$/i),
-      fechaEnDias(30)
-    );
+    const fecha = fechaEnDias(30);
+    await user.type(screen.getByLabelText(/^fecha de vencimiento$/i), fecha);
     await user.upload(
       screen.getByLabelText(/^archivo$/i),
       new File(['pdf'], 'doc.pdf', { type: 'application/pdf' })
     );
-    await user.click(screen.getByRole('button', { name: /confirmar/i }));
+    await user.click(screen.getByRole('button', { name: /revisar/i }));
+
+    // Paso de confirmación previa: resumen sin haber llamado a la API todavía
+    expect(await screen.findByText(/confirmar carga/i)).toBeDefined();
+    expect(screen.getByText('Libreta Sanitaria')).toBeDefined();
+    expect(screen.getByText(/doc\.pdf/)).toBeDefined();
+    const [anio, mes, dia] = fecha.split('-');
+    expect(screen.getByText(`${dia}/${mes}/${anio}`)).toBeDefined();
+    expect(llamadasCarga).toBe(0);
+
+    await user.click(screen.getByRole('button', { name: /confirmar carga/i }));
 
     await waitFor(() => expect(llamadasCarga).toBe(1));
     await waitFor(() =>

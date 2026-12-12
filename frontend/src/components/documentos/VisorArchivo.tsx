@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { Documento } from '@/types';
+import { apiFetchBlob } from '@/lib/apiClient';
 import { Button } from '@/components/ui/button';
 
 interface VisorArchivoProps {
@@ -6,10 +8,44 @@ interface VisorArchivoProps {
   onCerrar: () => void;
 }
 
-/** Visor integrado: imágenes con <img>, PDF con <iframe>. */
+/**
+ * Visor integrado: descarga el archivo con autenticación (blob URL) porque
+ * los <img>/<iframe> no envían el header Authorization. Imágenes con <img>,
+ * PDF con <iframe>.
+ */
 export function VisorArchivo({ documento, onCerrar }: VisorArchivoProps) {
-  const url = `/api/documentos/${documento.idDocumento}/archivo`;
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const esImagen = /\.(jpe?g|png)$/i.test(documento.nombreArchivo);
+
+  useEffect(() => {
+    let cancelado = false;
+    let objectUrl: string | null = null;
+
+    void (async () => {
+      try {
+        const blob = await apiFetchBlob(
+          `/api/documentos/${documento.idDocumento}/archivo`
+        );
+        if (cancelado) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      } catch (e) {
+        if (!cancelado) {
+          setError(
+            e instanceof Error ? e.message : 'No se pudo abrir el archivo'
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelado = true;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [documento.idDocumento]);
 
   return (
     <div
@@ -27,13 +63,15 @@ export function VisorArchivo({ documento, onCerrar }: VisorArchivoProps) {
             Cerrar
           </Button>
         </div>
-        <div className="mt-3 flex-1 overflow-auto rounded-md bg-slate-100">
-          {esImagen ? (
-            <img
-              src={url}
-              alt={documento.nombreArchivo}
-              className="mx-auto max-w-full"
-            />
+        <div className="mt-3 flex min-h-40 flex-1 items-center justify-center overflow-auto rounded-md bg-slate-100">
+          {error ? (
+            <p role="alert" className="p-4 text-center text-sm text-red-600">
+              No se pudo abrir el archivo. {error}
+            </p>
+          ) : url === null ? (
+            <p className="p-4 text-center text-sm text-slate-500">Cargando…</p>
+          ) : esImagen ? (
+            <img src={url} alt={documento.nombreArchivo} className="mx-auto max-w-full" />
           ) : (
             <iframe
               src={url}

@@ -23,11 +23,12 @@ const authResponse: AuthResponse = {
   },
 };
 
-function mockLoginRespuesta(message: string) {
+function mockLoginRespuesta(detail: string) {
   globalThis.fetch = vi.fn().mockResolvedValue({
     ok: false,
     status: 401,
-    json: () => Promise.resolve({ message }),
+    json: () =>
+      Promise.resolve({ type: 'about:blank', title: 'No autorizado', status: 401, detail }),
   });
 }
 

@@ -1,4 +1,5 @@
 import type { VerificacionResponse } from '@/types';
+import { HttpError } from '@/lib/apiClient';
 import { formatearFecha, formatearFechaHora } from '@/lib/utils';
 
 const ETIQUETA_SEMAFORO: Record<VerificacionResponse['semaforoGeneral'], string> = {
@@ -21,6 +22,9 @@ const CLASE_VIGENCIA: Record<string, string> = {
 
 /** Convierte errores de la API de verificación en mensajes para la garita. */
 export function mapearErrorVerificacion(error: unknown): string {
+  if (error instanceof HttpError && error.status === 404) {
+    return 'No se encontró la credencial solicitada.';
+  }
   const mensaje = error instanceof Error ? error.message : 'Error inesperado';
   if (mensaje.includes('404')) {
     return 'No se encontró la credencial solicitada.';
@@ -29,6 +33,20 @@ export function mapearErrorVerificacion(error: unknown): string {
     return mensaje;
   }
   return 'No se pudo verificar la credencial.';
+}
+
+/**
+ * Solo se renderiza la foto si la URL es realmente servible (absoluta o /api/…).
+ * El backend devuelve el nombre relativo del storage, que no es una URL.
+ */
+function fotoServible(foto: string | null | undefined): foto is string {
+  if (!foto) return false;
+  return (
+    /^(https?:)?\/\//i.test(foto) ||
+    foto.startsWith('/') ||
+    foto.startsWith('data:') ||
+    foto.startsWith('blob:')
+  );
 }
 
 interface CredencialVerificacionProps {
@@ -47,7 +65,7 @@ export function CredencialVerificacion({ resultado }: CredencialVerificacionProp
   return (
     <div className="rounded-xl bg-white p-5 shadow-lg" data-testid="credencial">
       <div className="flex items-center gap-4">
-        {resultado.fotoPerfilUrl ? (
+        {fotoServible(resultado.fotoPerfilUrl) ? (
           <img
             src={resultado.fotoPerfilUrl}
             alt={`Foto de ${resultado.nombreCompleto}`}

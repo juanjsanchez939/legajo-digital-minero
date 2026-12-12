@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { guardarSnapshot, obtenerSnapshot, limpiarSnapshot } from './offlineDb';
 import type { OfflineSnapshot } from '@/types';
 
@@ -26,5 +26,39 @@ describe('offlineDb', () => {
   it('debe retornar null si no hay snapshot', async () => {
     const obtenido = await obtenerSnapshot();
     expect(obtenido).toBeNull();
+  });
+});
+
+describe('offlineDb con base corrupta', () => {
+  it('obtenerSnapshot retorna null e intenta recrear la base', async () => {
+    vi.resetModules();
+    const deleteDB = vi.fn().mockResolvedValue(undefined);
+    vi.doMock('idb', () => ({
+      openDB: vi.fn().mockRejectedValue(new Error('database corrupt')),
+      deleteDB,
+    }));
+
+    const modulo = await import('./offlineDb');
+    const obtenido = await modulo.obtenerSnapshot();
+
+    expect(obtenido).toBeNull();
+    expect(deleteDB).toHaveBeenCalledWith('legajo_offline_store');
+
+    vi.doUnmock('idb');
+    vi.resetModules();
+  });
+
+  it('limpiarSnapshot no lanza si la base está corrupta', async () => {
+    vi.resetModules();
+    vi.doMock('idb', () => ({
+      openDB: vi.fn().mockRejectedValue(new Error('database corrupt')),
+      deleteDB: vi.fn().mockResolvedValue(undefined),
+    }));
+
+    const modulo = await import('./offlineDb');
+    await expect(modulo.limpiarSnapshot()).resolves.toBeUndefined();
+
+    vi.doUnmock('idb');
+    vi.resetModules();
   });
 });

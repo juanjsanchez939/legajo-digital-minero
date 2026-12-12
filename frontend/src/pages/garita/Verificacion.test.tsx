@@ -105,6 +105,18 @@ describe('Verificación por QR (pública)', () => {
 
     expect(await screen.findByText(/no se encontró/i)).toBeDefined();
   });
+
+  it('foto no utilizable: muestra iniciales en vez de una imagen rota', async () => {
+    mockVerificacion({
+      ...resultadoVerde,
+      fotoPerfilUrl: '7_0_3f2b8c1e.jpg', // nombre relativo del storage, no servible por URL
+    });
+    renderVerificacion();
+
+    expect(await screen.findByText('Juan Perez')).toBeDefined();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByText('JP')).toBeDefined();
+  });
 });
 
 describe('Búsqueda por DNI (garita)', () => {

@@ -1,14 +1,34 @@
-import { useRef } from 'react';
-import { QRCodeCanvas } from 'qrcode.react';
+import { useEffect, useRef, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '@/contexts/AuthContext';
+import { obtenerSnapshot } from '@/lib/offlineDb';
 import { RelojVivo } from '@/components/layout/RelojVivo';
 import { Button } from '@/components/ui/button';
+import type { Usuario } from '@/types';
 
 export default function QR() {
   const { usuario } = useAuth();
+  const [usuarioSnapshot, setUsuarioSnapshot] = useState<Usuario | null>(null);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
-  if (!usuario) {
+  // Modo solo-lectura offline: sin token, el usuario sale del snapshot
+  useEffect(() => {
+    if (usuario) return;
+    let cancelado = false;
+    void (async () => {
+      const snapshot = await obtenerSnapshot();
+      if (!cancelado && snapshot) {
+        setUsuarioSnapshot(snapshot.usuario);
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [usuario]);
+
+  const usuarioEfectivo = usuario ?? usuarioSnapshot;
+
+  if (!usuarioEfectivo) {
     return (
       <p role="alert" className="p-6 text-center text-sm text-red-600">
         No hay una sesión activa.
@@ -16,15 +36,19 @@ export default function QR() {
     );
   }
 
-  const urlVerificacion = `${window.location.origin}/verificacion/${usuario.qrToken}`;
+  const urlVerificacion = `${window.location.origin}/verificacion/${usuarioEfectivo.qrToken}`;
 
   function descargar() {
-    const canvas = contenedorRef.current?.querySelector('canvas');
-    if (!canvas) return;
+    const svg = contenedorRef.current?.querySelector('svg');
+    if (!svg) return;
+    const contenido = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([contenido], { type: 'image/svg+xml' });
+    const objectUrl = URL.createObjectURL(blob);
     const enlace = document.createElement('a');
-    enlace.download = 'mi-qr-legajo.png';
-    enlace.href = canvas.toDataURL('image/png');
+    enlace.download = 'mi-qr-legajo.svg';
+    enlace.href = objectUrl;
     enlace.click();
+    URL.revokeObjectURL(objectUrl);
   }
 
   function compartir() {
@@ -45,7 +69,7 @@ export default function QR() {
       <RelojVivo conFecha className="font-mono text-sm text-slate-600" />
 
       <div ref={contenedorRef} className="rounded-xl bg-white p-5 shadow-lg">
-        <QRCodeCanvas
+        <QRCodeSVG
           value={urlVerificacion}
           size={220}
           level="M"
@@ -54,7 +78,7 @@ export default function QR() {
         />
       </div>
 
-      <p className="text-sm font-medium text-slate-700">DNI: {usuario.dni}</p>
+      <p className="text-sm font-medium text-slate-700">DNI: {usuarioEfectivo.dni}</p>
 
       <div className="flex w-full max-w-xs gap-3">
         <Button onClick={descargar} className="flex-1 bg-[#0f2e5a]">

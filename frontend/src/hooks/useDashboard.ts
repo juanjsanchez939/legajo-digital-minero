@@ -65,8 +65,13 @@ export function useDashboard(): UseDashboardResult {
     setLoading(true);
 
     if (isOffline) {
-      await cargarDesdeSnapshot();
-      setLoading(false);
+      try {
+        await cargarDesdeSnapshot();
+      } catch {
+        setError('No se pudieron leer los datos guardados');
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
