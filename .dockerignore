@@ -1,0 +1,10 @@
+.git
+.superpowers
+.github
+node_modules
+frontend/node_modules
+frontend/dist
+backend/**/bin
+backend/**/obj
+deploy/certs
+*.user

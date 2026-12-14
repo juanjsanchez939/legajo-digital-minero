@@ -130,6 +130,13 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // Detrás de nginx en Docker la API no se publica al host: se confía en el proxy
+    if (builder.Configuration.GetValue<bool>("ReverseProxy:TrustAllProxies"))
+    {
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
 });
 
 builder.Services.AddRateLimiter(options =>

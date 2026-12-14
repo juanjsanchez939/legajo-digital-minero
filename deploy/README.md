@@ -1,11 +1,49 @@
-# Despliegue
+# Despliegue — DonWeb Cloud Server (VPS)
 
-Esta carpeta se completa en la Parte 5 (Día 14). Va a contener:
+Configuración lista para producción. **Todavía no se desplegó en el VPS ni se
+corrió `docker compose` en la máquina de desarrollo** (no hay Docker instalado):
+la validación local fue `dotnet publish -c Release` + `npm run build` + API
+publicada + `vite preview` con el proxy `/api`.
 
-- `backend.Dockerfile` — imagen multi-stage de .NET 10.
-- `frontend.Dockerfile` — build de Vite + Nginx.
-- `nginx.conf` — estáticos, proxy `/api`, límite de subida y headers de IP.
-- `docker-compose.yml` — `db` (postgres:16-alpine), `api`, `web`.
+## Archivos
 
-Requisitos de producción: DonWeb Cloud Server (2 vCPU, 4 GB RAM, 50 GB SSD),
-Nginx con SSL de Let's Encrypt y volúmenes persistentes para documentos y backups.
+| Archivo | Rol |
+|---|---|
+| `backend/Dockerfile` | Multi-stage `.NET 10` (`sdk:10.0` → `aspnet:10.0`) con `postgresql-client-16` para `pg_dump` real |
+| `frontend/Dockerfile` | Multi-stage `node:22-alpine` (`npm ci && npm run build`) → `nginx:alpine` |
+| `deploy/nginx.conf` | Estáticos, fallback SPA, headers de caché (`sw.js`/`manifest` no-cache, assets immutable), proxy `/api/` con `client_max_body_size 6M` y headers de IP real |
+| `docker-compose.yml` | `db` (`postgres:16-alpine` + healthcheck), `api` (volúmenes persistentes), `web` (puerto 80) |
+| `.env.example` | Variables: `POSTGRES_PASSWORD`, `JWT_KEY`, `ENCRYPTION_KEY`, `ADMIN_PASSWORD`, `FRONTEND_BASE_URL` |
+
+## Puesta en marcha (VPS)
+
+```bash
+cp .env.example .env
+# editar .env con valores propios y fuertes
+docker compose up -d --build
+docker compose logs -f api
+```
+
+- La API aplica migraciones al arrancar (`Database__AutoMigrate=true`).
+- El seeder crea el administrador `rrhh@legajominero.com.ar` con `ADMIN_PASSWORD`
+  si todavía no existe.
+- Volúmenes: `pgdata` (base), `documentos` (`/var/www/documentos`), `backups`
+  (`/var/www/backups`). Respaldarlos en el esquema de backups del VPS.
+- `Backup__PgDumpPath=/usr/bin/pg_dump` (instalado en la imagen). Si faltara,
+  el servicio de backups cae al fallback JSON de EF.
+
+## HTTPS
+
+1. Obtener certificados (por ejemplo con certbot en modo standalone antes de
+   levantar el compose, o copiando los `.pem` de Let's Encrypt) en
+   `deploy/certs/fullchain.pem` y `deploy/certs/privkey.pem`.
+2. Descomentar el bloque `server { listen 443 ssl; ... }` en `deploy/nginx.conf`.
+3. En `docker-compose.yml`: descomentar `"443:443"` y el volumen
+   `./deploy/certs:/etc/nginx/certs:ro`, y reconstruir `web`
+   (`docker compose up -d --build web`).
+
+## Nota sobre proxies
+
+`Program.cs` confía en `X-Forwarded-For`/`X-Forwarded-Proto` del proxy porque el
+compose activa `ReverseProxy__TrustAllProxies=true` (el puerto de la API no se
+publica al host: solo nginx la alcanza).

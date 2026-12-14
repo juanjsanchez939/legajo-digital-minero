@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: legajo_minero
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__AutoMigrate: "true"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=legajo_minero;Username=postgres;Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY}
+      Security__EncryptionKey: ${ENCRYPTION_KEY}
+      Seed__AdminPassword: ${ADMIN_PASSWORD}
+      Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost}
+      Storage__DocumentsPath: /var/www/documentos
+      Storage__BackupsPath: /var/www/backups
+      Backup__PgDumpPath: /usr/bin/pg_dump
+      ReverseProxy__TrustAllProxies: "true"
+    volumes:
+      - documentos:/var/www/documentos
+      - backups:/var/www/backups
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      # - "443:443"  # descomentar al montar los certificados (ver deploy/README.md)
+    # volumes:
+    #   - ./deploy/certs:/etc/nginx/certs:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  documentos:
+  backups:
