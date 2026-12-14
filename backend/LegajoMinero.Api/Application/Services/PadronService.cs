@@ -40,16 +40,13 @@ public sealed class PadronService
             var busqueda = query.Busqueda.Trim();
             queryBase = queryBase.Where(u =>
                 u.NombreCompleto.Contains(busqueda) ||
-                u.Dni.Contains(busqueda));
+                u.Dni.Contains(busqueda) ||
+                (u.Especialidad != null && u.Especialidad.Contains(busqueda)));
         }
 
-        var totalItems = await queryBase.CountAsync(cancellationToken);
-
-        var usuariosPaginados = await queryBase
+        var usuarios = await queryBase
             .OrderBy(u => u.NombreCompleto)
             .ThenBy(u => u.IdUsuario)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
             .Include(u => u.Documentos)
                 .ThenInclude(d => d.TipoDocumento)
             .ToListAsync(cancellationToken);
@@ -60,14 +57,25 @@ public sealed class PadronService
             .ToListAsync(cancellationToken);
 
         var hoy = ZonaHoraria.Hoy(_timeProvider);
-        var items = usuariosPaginados
+        var filtrados = usuarios
             .Select(u => CalcularYMappear(u, tipos, hoy))
             .ToList();
 
         if (query.EstadoSemaforo is { } estadoSemaforo)
         {
-            items = items.Where(x => x.Semaforo == estadoSemaforo.ToString()).ToList();
+            filtrados = filtrados.Where(x => x.Semaforo == estadoSemaforo.ToString()).ToList();
         }
+
+        if (query.PendientesRevision == true)
+        {
+            filtrados = filtrados.Where(x => x.Contadores.Pendientes > 0).ToList();
+        }
+
+        var totalItems = filtrados.Count;
+        var items = filtrados
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
 
         var metricas = await CalcularMetricasAsync(cancellationToken);
 
@@ -92,7 +100,8 @@ public sealed class PadronService
             var busqueda = query.Busqueda.Trim();
             queryBase = queryBase.Where(u =>
                 u.NombreCompleto.Contains(busqueda) ||
-                u.Dni.Contains(busqueda));
+                u.Dni.Contains(busqueda) ||
+                (u.Especialidad != null && u.Especialidad.Contains(busqueda)));
         }
 
         var usuarios = await queryBase
@@ -115,6 +124,11 @@ public sealed class PadronService
         if (query.EstadoSemaforo is { } estadoSemaforo)
         {
             calculados = calculados.Where(x => x.Semaforo == estadoSemaforo).ToList();
+        }
+
+        if (query.PendientesRevision == true)
+        {
+            calculados = calculados.Where(x => x.Contadores.Pendientes > 0).ToList();
         }
 
         var sb = new StringBuilder();

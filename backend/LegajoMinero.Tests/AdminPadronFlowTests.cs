@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using LegajoMinero.Api.Application.DTOs;
+using LegajoMinero.Api.Domain.Enums;
 
 namespace LegajoMinero.Tests;
 
@@ -79,5 +80,85 @@ public class AdminPadronFlowTests
         Assert.Single(padron.Items);
         Assert.Equal(3, padron.TotalItems);
         Assert.Equal(2, padron.Page);
+    }
+
+    [Fact]
+    public async Task Admin_FiltraPorSemaforoEnTodoElPadronAntesDePaginar()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true, diasAviso: 15);
+        for (var i = 1; i <= 25; i++)
+            factory.SeedWorker($"10{i:000000}", $"A-rojo-{i:00}");           // sin docs → ROJO
+        for (var i = 1; i <= 5; i++)
+        {
+            var w = factory.SeedWorker($"20{i:000000}", $"Z-verde-{i:00}");
+            factory.SeedDocumento(w.IdUsuario, tipo.IdTipoDocumento,
+                DateOnly.FromDateTime(DateTime.UtcNow.AddDays(40)));          // VERDE
+        }
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var padron = await admin.GetFromJsonAsync<PadronResponse>(
+            "/api/admin/trabajadores?page=1&pageSize=10&estadoSemaforo=VERDE");
+
+        Assert.NotNull(padron);
+        Assert.Equal(5, padron!.TotalItems);
+        Assert.Equal(5, padron.Items.Count);
+        Assert.All(padron.Items, x => Assert.Equal("VERDE", x.Semaforo));
+    }
+
+    [Fact]
+    public async Task Admin_FiltraPendientesDeRevision()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true, diasAviso: 15);
+        var pendiente = factory.SeedWorker("31111111", "Pendiente Uno");
+        var validado = factory.SeedWorker("32222222", "Validado Dos");
+        factory.SeedDocumento(pendiente.IdUsuario, tipo.IdTipoDocumento,
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(40)), EstadoRevision.PENDIENTE);
+        factory.SeedDocumento(validado.IdUsuario, tipo.IdTipoDocumento,
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(40)), EstadoRevision.VALIDADO);
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var padron = await admin.GetFromJsonAsync<PadronResponse>(
+            "/api/admin/trabajadores?pendientesRevision=true");
+
+        Assert.NotNull(padron);
+        Assert.Equal(1, padron!.TotalItems);
+        Assert.Equal("Pendiente Uno", padron.Items[0].NombreCompleto);
+    }
+
+    [Fact]
+    public async Task Admin_BuscaPorEspecialidad()
+    {
+        using var factory = new ApiFactory();
+        factory.SeedWorker("33333333", "Con Especialidad"); // SeedWorker setea Especialidad = "Operador"
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var padron = await admin.GetFromJsonAsync<PadronResponse>(
+            "/api/admin/trabajadores?busqueda=Operador");
+
+        Assert.NotNull(padron);
+        Assert.Equal(1, padron!.TotalItems);
+        Assert.Equal("33333333", padron.Items[0].Dni);
+    }
+
+    [Fact]
+    public async Task Admin_CsvRespetaFiltroPendientes()
+    {
+        using var factory = new ApiFactory();
+        var tipo = factory.SeedTipo("Examen Médico", obligatorio: true, diasAviso: 15);
+        var pendiente = factory.SeedWorker("34444444", "Pendiente Csv");
+        var validado = factory.SeedWorker("35555555", "Validado Csv");
+        factory.SeedDocumento(pendiente.IdUsuario, tipo.IdTipoDocumento,
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(40)), EstadoRevision.PENDIENTE);
+        factory.SeedDocumento(validado.IdUsuario, tipo.IdTipoDocumento,
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(40)), EstadoRevision.VALIDADO);
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var csv = await admin.GetStringAsync(
+            "/api/admin/trabajadores/exportar-csv?pendientesRevision=true");
+
+        Assert.Contains("34444444", csv);
+        Assert.DoesNotContain("35555555", csv);
     }
 }

@@ -10,6 +10,7 @@ public sealed class PadronQuery
     public EstadoVerificado? EstadoSemaforo { get; set; }
     public string? Busqueda { get; set; }
     public bool? Activo { get; set; }
+    public bool? PendientesRevision { get; set; }
 }
 
 public sealed record ContadoresDocumentosResponse(
