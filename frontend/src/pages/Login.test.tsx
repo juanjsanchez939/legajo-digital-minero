@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Login from './Login';
 import { AuthProvider } from '@/contexts/AuthContext';
 import type { AuthResponse } from '@/types';
@@ -38,6 +38,7 @@ function renderLogin() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<div>página del dashboard</div>} />
         </Routes>
       </AuthProvider>

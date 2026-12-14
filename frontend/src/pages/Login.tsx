@@ -35,7 +35,7 @@ export default function Login() {
     const ok = await login(email.trim(), contrasena);
     setEnviando(false);
     if (ok) {
-      navigate('/dashboard', { replace: true });
+      navigate('/', { replace: true });
     }
   }
 
