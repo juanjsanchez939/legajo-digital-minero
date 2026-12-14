@@ -105,3 +105,90 @@ export interface OfflineSnapshot {
   dashboard: DashboardResponse;
   ultimaSyncServidor: string; // ISO 8601 UTC del servidor
 }
+
+// ---------------------------------------------------------------------------
+// Panel de RRHH (Parte 5)
+// ---------------------------------------------------------------------------
+
+export interface ContadoresDocumentos {
+  vigentes: number;
+  proximos: number;
+  vencidos: number;
+  pendientes: number;
+  observados: number;
+  faltantes: number;
+}
+
+export interface TrabajadorPadron {
+  idUsuario: number;
+  nombreCompleto: string;
+  dni: string;
+  especialidad?: string;
+  email: string;
+  telefono: string;
+  activo: boolean;
+  rol: RolUsuario;
+  semaforo: EstadoVerificado;
+  motivo?: string;
+  contadores: ContadoresDocumentos;
+  ultimoAcceso?: string;
+}
+
+export interface PadronMetricas {
+  total: number;
+  totalVerde: number;
+  totalAmarillo: number;
+  totalRojo: number;
+  totalInactivos: number;
+}
+
+export interface PadronResponse {
+  items: TrabajadorPadron[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  metricas: PadronMetricas;
+}
+
+export interface VerificacionResumen {
+  idVerificacion: number;
+  metodo: string;
+  estadoVerificado: EstadoVerificado;
+  fechaVerificacion: string;
+  idDocumento?: number;
+  documentoNombre?: string;
+  verificadorNombre?: string;
+  ipVerificador?: string;
+}
+
+export interface LegajoDetalle {
+  idUsuario: number;
+  nombreCompleto: string;
+  dni: string;
+  email: string;
+  telefono: string;
+  especialidad?: string;
+  activo: boolean;
+  rol: RolUsuario;
+  fechaRegistro: string;
+  ultimoAcceso?: string;
+  semaforo: EstadoVerificado;
+  motivo?: string;
+  contadores: ContadoresDocumentos;
+  documentos: Documento[];
+  documentosFaltantes: TipoDocumento[];
+  ultimasVerificaciones: VerificacionResumen[];
+}
+
+export interface TipoDocumentoAdmin extends TipoDocumento {
+  activo: boolean;
+}
+
+export interface Backup {
+  idBackup: number;
+  fechaBackup: string;
+  tamanoMb: number;
+  tipoBackup: string;
+  exitoso: boolean;
+  nombreArchivo: string;
+}
