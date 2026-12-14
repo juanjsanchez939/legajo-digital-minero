@@ -37,7 +37,10 @@ src/
 │  ├ dashboard/     # TarjetaSemaforo, ContadoresRapidos, ListaPrioritaria, ResumenDocumental
 │  ├ documentos/    # ListaDocumentos, ModalCargaDocumento, VisorArchivo
 │  ├ alertas/       # TarjetaAlerta, BadgeNoLeidas
-│  └ garita/        # CredencialVerificacion (compartida por QR y DNI)
+│  ├ garita/        # CredencialVerificacion (compartida por QR y DNI)
+│  └ admin/         # AdminGuard, RedireccionPorRol, AdminLayout, MarcaSemaforo,
+│                   # TarjetasPadron, TablaPadron, ModalNotificar, ModalObservar,
+│                   # ModalCargaDelegada, ModalTipoDocumento
 ├─ contexts/
 │  ├ AuthContext.tsx    # sesión: login/registro/logout, usuario persistido en localStorage
 │  └ OfflineContext.tsx # isOffline, ultimaSync, errorFecha, syncNow()
@@ -45,17 +48,21 @@ src/
 │  ├ useDashboard.ts    # fetch online + fallback offline con recálculo local
 │  ├ useDocumentos.ts   # CRUD multipart + validación de archivos (5 MB, JPG/PNG/PDF)
 │  ├ useAlertas.ts      # bandeja + marcar leída/leídas
-│  └ useOfflineSync.ts  # sync automática al volver la conexión (debounce 300 ms)
+│  ├ useOfflineSync.ts  # sync automática al volver la conexión (debounce 300 ms)
+│  └ usePadron.ts, useLegajoDetalle.ts, useTiposAdmin.ts, useBackups.ts  # panel RRHH
 ├─ lib/
 │  ├ apiClient.ts   # fetch wrapper: auth, refresh en 401 (opt-out), OfflineError, 204, FormData
 │  ├ offlineDb.ts   # snapshot único en IndexedDB (legajo_offline_store)
 │  ├ semaforo.ts    # recálculo local en America/Argentina/San_Juan + validarFechaDispositivo
+│  ├ adminQueries.ts # padronQueryString (filtros del padrón → query string)
+│  ├ descargas.ts   # descargarBlob (CSV)
 │  └ utils.ts       # cn(), formatearFecha/formatearFechaHora
 ├─ pages/           # Login, Registro, RecuperarContrasena, Dashboard, Documentos,
 │                   # Alertas, QR, Perfil, garita/{Verificacion,BusquedaDni}
+│  └ admin/         # PanelRrhh, LegajoDetalle, TiposDocumento, Backups
 ├─ test/
 │  ├ setup.ts, utils.tsx
-│  └ integration/   # login→dashboard→carga y flujo offline con bloqueo por fecha
+│  └ integration/   # login→dashboard→carga, flujo offline, admin-flow (roles/rutas)
 └─ types/index.ts   # tipos compartidos (espejo de los DTOs del backend)
 ```
 
@@ -80,7 +87,25 @@ recalculando el estado de vigencia con la fecha local de San Juan.
 |---|---|
 | `/login`, `/registro`, `/recuperar` | Público |
 | `/verificacion/:qrToken`, `/garita` | Público (garita, rate-limited en backend) |
-| `/dashboard`, `/documentos`, `/alertas`, `/qr`, `/perfil` | AuthGuard (online o solo-lectura offline) |
+| `/dashboard`, `/documentos`, `/alertas`, `/qr`, `/perfil` | AuthGuard + RedireccionPorRol (online o solo-lectura offline; un ADMINISTRADOR va a `/admin`) |
+| `/admin`, `/admin/trabajadores/:id`, `/admin/tipos`, `/admin/backups` | AdminGuard (solo rol `ADMINISTRADOR`, online) |
+
+## Panel de RRHH (`/admin`)
+
+- **Padrón**: tarjetas de métricas, búsqueda con debounce (DNI, nombre o
+  especialidad), filtros rápidos (Verde/Amarillo/Rojo/Pendientes de
+  revisión/Inactivos), tabla paginada, export CSV y "Imprimir / Exportar PDF"
+  (trae todos los resultados filtrados y usa `window.print()` con la sección
+  `nomina-impresion`).
+- **Detalle del legajo**: datos y semáforo, dar de baja/reactivar, notificación
+  manual, validar u observar documentos (motivo obligatorio), subir documento
+  por RRHH (queda VALIDADO), ver archivo con `VisorArchivo` e historial de
+  verificaciones en garita.
+- **Tipos de documento**: lista completa (incluye inactivos), crear, editar y
+  activar/desactivar.
+- **Backups**: listado y ejecución de respaldo manual.
+- Tras el login el usuario se redirige a `/` → los `ADMINISTRADOR` van a
+  `/admin` y el resto a `/dashboard` (`RedireccionPorRol`).
 
 ## PWA
 

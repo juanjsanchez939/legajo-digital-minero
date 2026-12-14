@@ -4,13 +4,15 @@ Billetera digital de acreditación minera para trabajadores de San Juan, Argenti
 Centraliza certificados, controla vencimientos y permite verificar la aptitud con
 un código QR dinámico, incluso sin señal en alta montaña.
 
-> **Estado:** Día 12 de 15 — Parte 4 completada: PWA del trabajador (login,
-> registro, dashboard con semáforo de aptitud, documentos con carga/renovación,
-> alertas, QR dinámico con reloj vivo y perfil editable con cambio de
-> contraseña), modo offline con snapshot en IndexedDB, recálculo local del
-> semáforo en hora de San Juan, bloqueo anti-manipulación de fecha y vista
-> pública de garita (QR + búsqueda por DNI). Backend: 145 tests; Frontend:
-> 108 tests.
+> **Estado:** Día 15 de 15 — Parte 5 completada: Panel Web de RRHH en `/admin`
+> (padrón con métricas, filtros, export CSV y nómina imprimible; detalle del
+> legajo con validar/observar, baja/reactivar, notificación y carga delegada;
+> tipos de documento y backups), configuración de despliegue lista
+> (`backend/Dockerfile`, `frontend/Dockerfile`, `deploy/nginx.conf`,
+> `docker-compose.yml`, `.env.example`; validada localmente con publish + build +
+> `vite preview`, pendiente `docker compose` en el VPS) y prueba de rendimiento
+> RNF 03 (500 trabajadores / 2.000 documentos, 3 endpoints < 3 s).
+> Backend: 153 tests; Frontend: 167 tests.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
 
@@ -157,6 +159,24 @@ npm run dev
 ```
 
 La PWA queda en <http://localhost:5173> y el proxy `/api` apunta al backend.
+Los usuarios con rol `ADMINISTRADOR` (p. ej. `rrhh@legajominero.com.ar`, creado
+por el seeder) aterrizan en el **Panel de RRHH** (`/admin`); el resto va a
+`/dashboard`.
+
+### 5. Despliegue (DonWeb VPS)
+
+Los archivos están listos en la raíz (`docker-compose.yml`, `.env.example`) y en
+`deploy/` (`nginx.conf`, `README.md`). Resumen:
+
+```bash
+cp .env.example .env    # completar secretos
+docker compose up -d --build
+```
+
+`docker compose` todavía no se ejecutó en la máquina de desarrollo (sin Docker):
+se validó localmente con `dotnet publish -c Release`, `npm run build`, la API
+publicada y `vite preview` con proxy `/api`. Ver [`deploy/README.md`](./deploy/README.md)
+para SSL, volúmenes y variables.
 
 ### 4. Pruebas
 
@@ -166,12 +186,13 @@ puerto 5433.
 
 ```powershell
 cd backend
-dotnet test
+dotnet test              # 153 tests (incluye RendimientoTests: 500 trabajadores / 2000 documentos)
 ```
 
 ```powershell
 cd frontend
-npm run test -- --run   # 108 tests (Vitest + React Testing Library)
+npm run test -- --run   # 167 tests (Vitest + React Testing Library)
+npm run lint            # ESLint
 npm run build           # tsc -b + vite build + service worker
 ```
 
