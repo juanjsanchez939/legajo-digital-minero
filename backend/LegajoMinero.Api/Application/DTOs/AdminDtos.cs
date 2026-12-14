@@ -13,6 +13,14 @@ public sealed class PadronQuery
     public bool? PendientesRevision { get; set; }
 }
 
+public sealed record TipoDocumentoAdminResponse(
+    int IdTipoDocumento,
+    string Nombre,
+    string? Descripcion,
+    bool Obligatorio,
+    int DiasAviso,
+    bool Activo);
+
 public sealed record ContadoresDocumentosResponse(
     int Vigentes,
     int Proximos,

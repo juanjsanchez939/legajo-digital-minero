@@ -17,6 +17,12 @@ public sealed class AdminTiposDocumentoController : ControllerBase
         _tipos = tipos;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Listar(CancellationToken cancellationToken)
+    {
+        return Ok(await _tipos.ListarTodosAsync(cancellationToken));
+    }
+
     [HttpPost]
     public async Task<IActionResult> Crear(
         [FromBody] CrearTipoDocumentoRequest request,

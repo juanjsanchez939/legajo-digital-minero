@@ -30,6 +30,22 @@ public sealed class TipoDocumentoService
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<TipoDocumentoAdminResponse>> ListarTodosAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _db.TiposDocumento
+            .AsNoTracking()
+            .OrderBy(t => t.Nombre)
+            .Select(t => new TipoDocumentoAdminResponse(
+                t.IdTipoDocumento,
+                t.Nombre,
+                t.Descripcion,
+                t.Obligatorio,
+                t.DiasAviso,
+                t.Activo))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<AdminResult<TipoDocumentoResponse>> CrearAsync(
         CrearTipoDocumentoRequest request,
         CancellationToken cancellationToken = default)

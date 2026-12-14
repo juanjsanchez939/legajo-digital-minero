@@ -147,4 +147,31 @@ public class AdminTiposDocumentoFlowTests
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Admin_ListaTiposIncluyendoInactivos()
+    {
+        using var factory = new ApiFactory();
+        factory.SeedTipo("Examen Médico", obligatorio: true, activo: true);
+        factory.SeedTipo("Tipo Viejo", obligatorio: false, activo: false);
+
+        using var admin = await factory.CreateAdminClientAsync();
+        var tipos = await admin.GetFromJsonAsync<List<TipoDocumentoAdminResponse>>("/api/admin/tipos-documento");
+
+        Assert.NotNull(tipos);
+        Assert.Equal(2, tipos!.Count);
+        Assert.Contains(tipos, t => t.Nombre == "Tipo Viejo" && !t.Activo);
+        Assert.Contains(tipos, t => t.Nombre == "Examen Médico" && t.Activo);
+    }
+
+    [Fact]
+    public async Task Trabajador_NoPuedeListarTiposAdmin()
+    {
+        using var factory = new ApiFactory();
+        using var worker = await factory.CreateWorkerClientAsync();
+
+        var response = await worker.GetAsync("/api/admin/tipos-documento");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
 }
