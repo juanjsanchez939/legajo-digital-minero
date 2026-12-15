@@ -9,7 +9,7 @@ publicada + `vite preview` con el proxy `/api`.
 
 | Archivo | Rol |
 |---|---|
-| `backend/Dockerfile` | Multi-stage `.NET 10` (`sdk:10.0` → `aspnet:10.0`) con `postgresql-client-16` para `pg_dump` real |
+| `backend/Dockerfile` | Multi-stage `.NET 10` (`sdk:10.0` → `aspnet:10.0`, Ubuntu 24.04) con `postgresql-client-16` de los repos de Ubuntu para `pg_dump` real |
 | `frontend/Dockerfile` | Multi-stage `node:22-alpine` (`npm ci && npm run build`) → `nginx:alpine` |
 | `deploy/nginx.conf` | Estáticos, fallback SPA, headers de caché (`sw.js`/`manifest` no-cache, assets immutable), proxy `/api/` con `client_max_body_size 6M` y headers de IP real |
 | `docker-compose.yml` | `db` (`postgres:16-alpine` + healthcheck), `api` (volúmenes persistentes), `web` (puerto 80) |
