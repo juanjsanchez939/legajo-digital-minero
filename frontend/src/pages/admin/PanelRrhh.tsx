@@ -1,12 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  Printer,
+  Search,
+  Users,
+} from 'lucide-react';
 import { usePadron } from '@/hooks/usePadron';
 import { apiFetch, apiFetchBlob } from '@/lib/apiClient';
 import { padronQueryString } from '@/lib/adminQueries';
 import type { PadronParams } from '@/lib/adminQueries';
 import { descargarBlob } from '@/lib/descargas';
-import { formatearFechaHora } from '@/lib/utils';
+import { cn, formatearFechaHora } from '@/lib/utils';
 import { TarjetasPadron } from '@/components/admin/TarjetasPadron';
 import { TablaPadron } from '@/components/admin/TablaPadron';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { PadronResponse, TrabajadorPadron } from '@/types';
 
 type FiltroRapido =
@@ -55,9 +69,10 @@ export default function PanelRrhh() {
   const [page, setPage] = useState(1);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [preparandoImpresion, setPreparandoImpresion] = useState(false);
-  const [nominaImpresion, setNominaImpresion] = useState<TrabajadorPadron[] | null>(
-    null
-  );
+  const [nominaImpresion, setNominaImpresion] = useState<{
+    items: TrabajadorPadron[];
+    generadaIso: string;
+  } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -100,7 +115,9 @@ export default function PanelRrhh() {
       );
       descargarBlob(blob, 'nomina.csv');
     } catch (e) {
-      setErrorAccion(e instanceof Error ? e.message : 'Error al exportar el CSV');
+      setErrorAccion(
+        e instanceof Error ? e.message : 'Error al exportar el CSV'
+      );
     }
   }
 
@@ -118,11 +135,17 @@ export default function PanelRrhh() {
           })}`
         );
         todos.push(...respuesta.items);
-        if (todos.length >= respuesta.totalItems || respuesta.items.length === 0) {
+        if (
+          todos.length >= respuesta.totalItems ||
+          respuesta.items.length === 0
+        ) {
           break;
         }
       }
-      setNominaImpresion(todos);
+      setNominaImpresion({
+        items: todos,
+        generadaIso: new Date().toISOString(),
+      });
     } catch (e) {
       setErrorAccion(
         e instanceof Error ? e.message : 'Error al preparar la nómina'
@@ -140,57 +163,104 @@ export default function PanelRrhh() {
 
   return (
     <div>
-      <div className="print:hidden">
-        <h1 className="text-xl font-bold text-[#0f2e5a]">Panel de RRHH</h1>
-        <p className="text-sm text-slate-500">Padrón de trabajadores</p>
+      <div className="flex flex-col gap-5 print:hidden">
+        <PageHeader
+          icon={Users}
+          title="Panel de RRHH"
+          subtitle="Padrón de trabajadores"
+          actions={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void exportarCsv()}
+              >
+                <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Exportar nómina CSV</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={preparandoImpresion}
+                onClick={() => void imprimirNomina()}
+              >
+                {preparandoImpresion ? (
+                  <Loader2
+                    size={15}
+                    strokeWidth={1.75}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Printer size={15} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>
+                  {preparandoImpresion
+                    ? 'Preparando nómina…'
+                    : 'Imprimir / Exportar PDF'}
+                </span>
+              </Button>
+            </>
+          }
+        />
 
-        {data && <TarjetasPadron metricas={data.metricas} />}
+        {data ? (
+          <TarjetasPadron metricas={data.metricas} />
+        ) : (
+          loading && (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Skeleton className="h-24 rounded-xl" />
+              <Skeleton className="h-24 rounded-xl" />
+              <Skeleton className="h-24 rounded-xl" />
+              <Skeleton className="h-24 rounded-xl" />
+            </div>
+          )
+        )}
 
-        <div className="mt-4 flex flex-col gap-3 rounded-lg bg-white p-4 shadow">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="flex flex-1 flex-col gap-1">
-              <label htmlFor="buscar-padron" className="text-xs font-medium text-slate-500">
-                Buscar
-              </label>
-              <input
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="buscar-padron"
+              className="text-xs font-semibold text-muted-foreground"
+            >
+              Buscar
+            </label>
+            <div className="relative">
+              <Search
+                size={16}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
                 id="buscar-padron"
                 type="search"
                 placeholder="DNI, nombre o especialidad"
                 value={busquedaInput}
                 onChange={(e) => setBusquedaInput(e.target.value)}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="pl-9"
               />
-            </div>
-            <div className="flex gap-2 md:self-end">
-              <button
-                type="button"
-                onClick={() => void exportarCsv()}
-                className="rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Exportar nómina CSV
-              </button>
-              <button
-                type="button"
-                disabled={preparandoImpresion}
-                onClick={() => void imprimirNomina()}
-                className="rounded-md bg-[#0f2e5a] px-3 py-2 text-xs font-medium text-white hover:bg-[#164082] disabled:opacity-50"
-              >
-                {preparandoImpresion ? 'Preparando nómina…' : 'Imprimir / Exportar PDF'}
-              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label="Filtros rápidos del padrón"
+          >
             {FILTROS.map((filtro) => (
               <button
                 key={filtro.id}
                 type="button"
                 onClick={() => elegirFiltro(filtro.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                aria-pressed={filtroRapido === filtro.id}
+                className={cn(
+                  'cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   filtroRapido === filtro.id
-                    ? 'bg-[#0f2e5a] text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                    ? 'border-mining-900 bg-mining-900 text-white'
+                    : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
+                )}
               >
                 {filtro.etiqueta}
               </button>
@@ -199,40 +269,44 @@ export default function PanelRrhh() {
         </div>
 
         {mensajeError && (
-          <div
-            role="alert"
-            className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
-            {mensajeError}
-          </div>
+          <AlertBanner variant="error">{mensajeError}</AlertBanner>
         )}
 
         {loading && !data ? (
-          <p className="p-6 text-center text-sm text-slate-500">Cargando…</p>
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-12 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+          </div>
         ) : (
           <>
             <TablaPadron items={data?.items ?? []} />
             {data && (
-              <div className="mt-3 flex items-center justify-between text-xs text-slate-600">
-                <button
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground shadow-2xs">
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => p - 1)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40"
                 >
-                  Anterior
-                </button>
-                <span>
+                  <ChevronLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Anterior</span>
+                </Button>
+                <span className="font-medium tabular-nums">
                   Página {page} de {totalPaginas} ({totalItems} trabajadores)
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   disabled={page >= totalPaginas}
                   onClick={() => setPage((p) => p + 1)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40"
                 >
-                  Siguiente
-                </button>
+                  <span>Siguiente</span>
+                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                </Button>
               </div>
             )}
           </>
@@ -243,8 +317,8 @@ export default function PanelRrhh() {
         <section data-testid="nomina-impresion" className="hidden print:block">
           <h1 className="text-xl font-bold">Nómina de trabajadores</h1>
           <p className="text-xs text-slate-500">
-            Generada: {formatearFechaHora(new Date().toISOString())} · Filtro:{' '}
-            {etiquetaFiltro}
+            Generada: {formatearFechaHora(nominaImpresion.generadaIso)} ·
+            Filtro: {etiquetaFiltro}
             {busqueda ? ` · Búsqueda: ${busqueda}` : ''}
           </p>
           <table className="mt-3 w-full text-left text-xs">
@@ -261,16 +335,23 @@ export default function PanelRrhh() {
               </tr>
             </thead>
             <tbody>
-              {nominaImpresion.map((trabajador) => (
-                <tr key={trabajador.idUsuario} className="border-b border-slate-200">
+              {nominaImpresion.items.map((trabajador) => (
+                <tr
+                  key={trabajador.idUsuario}
+                  className="border-b border-slate-200"
+                >
                   <td className="py-1 pr-2">{trabajador.nombreCompleto}</td>
                   <td className="py-1 pr-2">{trabajador.dni}</td>
                   <td className="py-1 pr-2">{trabajador.especialidad ?? '—'}</td>
                   <td className="py-1 pr-2">{trabajador.semaforo}</td>
                   <td className="py-1 pr-2">{trabajador.contadores.vigentes}</td>
-                  <td className="py-1 pr-2">{trabajador.contadores.pendientes}</td>
+                  <td className="py-1 pr-2">
+                    {trabajador.contadores.pendientes}
+                  </td>
                   <td className="py-1 pr-2">{trabajador.contadores.vencidos}</td>
-                  <td className="py-1">{trabajador.activo ? 'Activo' : 'Baja'}</td>
+                  <td className="py-1">
+                    {trabajador.activo ? 'Activo' : 'Baja'}
+                  </td>
                 </tr>
               ))}
             </tbody>

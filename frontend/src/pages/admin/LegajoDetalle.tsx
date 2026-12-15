@@ -1,5 +1,20 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bell,
+  CheckCircle2,
+  Eye,
+  FileText,
+  FileWarning,
+  History,
+  Mail,
+  Phone,
+  Upload,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import { useLegajoDetalle } from '@/hooks/useLegajoDetalle';
 import { apiFetch } from '@/lib/apiClient';
 import { formatearFecha, formatearFechaHora } from '@/lib/utils';
@@ -9,6 +24,21 @@ import { ModalObservar } from '@/components/admin/ModalObservar';
 import { ModalCargaDelegada } from '@/components/admin/ModalCargaDelegada';
 import type { DatosCargaDelegada } from '@/components/admin/ModalCargaDelegada';
 import { VisorArchivo } from '@/components/documentos/VisorArchivo';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusBadge } from '@/components/ui/status-badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import type { Documento, EstadoDocumento } from '@/types';
 
 const ETIQUETA_VIGENCIA: Record<EstadoDocumento, string> = {
@@ -17,18 +47,19 @@ const ETIQUETA_VIGENCIA: Record<EstadoDocumento, string> = {
   VENCIDO: 'Vencido',
 };
 
-const CLASE_VIGENCIA: Record<EstadoDocumento, string> = {
-  VIGENTE: 'bg-green-100 text-green-700',
-  PROXIMO: 'bg-amber-100 text-amber-700',
-  VENCIDO: 'bg-red-100 text-red-700',
-};
-
-const CLASE_BOTON =
-  'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100';
-
 interface CargaPendiente {
   tipo: { idTipoDocumento: number; nombre: string };
   documentoActual?: Documento;
+}
+
+function iniciales(nombre: string): string {
+  return nombre
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0] ?? '')
+    .join('')
+    .toUpperCase();
 }
 
 export default function LegajoDetalle() {
@@ -37,6 +68,8 @@ export default function LegajoDetalle() {
   const { detalle, loading, error, refetch } = useLegajoDetalle(idNumero);
 
   const [modalNotificar, setModalNotificar] = useState(false);
+  const [confirmarEstado, setConfirmarEstado] = useState(false);
+  const [cambiandoEstado, setCambiandoEstado] = useState(false);
   const [docObservar, setDocObservar] = useState<Documento | null>(null);
   const [cargaPendiente, setCargaPendiente] = useState<CargaPendiente | null>(null);
   const [docVer, setDocVer] = useState<Documento | null>(null);
@@ -44,30 +77,41 @@ export default function LegajoDetalle() {
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
   if (loading && !detalle) {
-    return <p className="p-6 text-center text-sm text-slate-500">Cargando…</p>;
+    return (
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-6 w-36" />
+        <Skeleton className="h-36 w-full rounded-2xl" />
+        <Skeleton className="h-52 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+      </div>
+    );
   }
 
   if (!detalle) {
     return (
-      <p role="alert" className="p-6 text-center text-sm text-red-600">
+      <AlertBanner variant="error">
         {error ?? 'No se pudo cargar el legajo'}
-      </p>
+      </AlertBanner>
     );
   }
 
-  async function cambiarEstadoLaboral() {
+  async function ejecutarCambioEstadoLaboral() {
     if (!detalle) return;
-    const confirmado = window.confirm('¿Cambiar el estado laboral del trabajador?');
-    if (!confirmado) return;
     setErrorAccion(null);
+    setCambiandoEstado(true);
     try {
       await apiFetch(`/api/admin/trabajadores/${idNumero}/estado-laboral`, {
         method: 'PATCH',
         body: JSON.stringify({ activo: !detalle.activo }),
       });
       await refetch();
+      setConfirmarEstado(false);
     } catch (e) {
-      setErrorAccion(e instanceof Error ? e.message : 'Error al cambiar el estado');
+      setErrorAccion(
+        e instanceof Error ? e.message : 'Error al cambiar el estado'
+      );
+    } finally {
+      setCambiandoEstado(false);
     }
   }
 
@@ -100,7 +144,9 @@ export default function LegajoDetalle() {
       await refetch();
       return true;
     } catch (e) {
-      setErrorAccion(e instanceof Error ? e.message : 'Error al revisar el documento');
+      setErrorAccion(
+        e instanceof Error ? e.message : 'Error al revisar el documento'
+      );
       return false;
     }
   }
@@ -125,251 +171,366 @@ export default function LegajoDetalle() {
       await refetch();
       return true;
     } catch (e) {
-      setErrorAccion(e instanceof Error ? e.message : 'Error al subir el documento');
+      setErrorAccion(
+        e instanceof Error ? e.message : 'Error al subir el documento'
+      );
       return false;
     }
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      <div>
+        <Link
+          to="/admin"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-mining-800 hover:text-mining-950 hover:underline"
+        >
+          <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span>Volver al padrón</span>
+        </Link>
+      </div>
+
       {(errorAccion ?? error) && (
-        <div role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {errorAccion ?? error}
-        </div>
+        <AlertBanner variant="error">{errorAccion ?? error}</AlertBanner>
       )}
       {mensajeExito && (
-        <div role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
-          {mensajeExito}
-        </div>
+        <AlertBanner variant="success">{mensajeExito}</AlertBanner>
       )}
 
+      {/* Cabecera 360° del trabajador */}
       <section
         data-testid="detalle-trabajador"
-        className="rounded-lg bg-white p-4 shadow"
+        className="rounded-2xl border border-border bg-card p-5 shadow-xs"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-[#0f2e5a]">{detalle.nombreCompleto}</h1>
-            <p className="text-sm text-slate-600">
-              DNI: {detalle.dni} · {detalle.email}
-            </p>
-            <p className="text-sm text-slate-600">
-              {detalle.telefono}
-              {detalle.especialidad ? ` · ${detalle.especialidad}` : ''}
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <MarcaSemaforo semaforo={detalle.semaforo} />
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  detalle.activo
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-slate-200 text-slate-600'
-                }`}
-              >
-                {detalle.activo ? 'Activo' : 'Baja'}
-              </span>
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-mining-900 text-lg font-bold text-white">
+              {iniciales(detalle.nombreCompleto)}
             </div>
-            {detalle.motivo && (
-              <p className="mt-1 text-xs text-slate-500">{detalle.motivo}</p>
-            )}
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                  {detalle.nombreCompleto}
+                </h1>
+                <MarcaSemaforo semaforo={detalle.semaforo} />
+                <StatusBadge
+                  status={detalle.activo ? 'ACTIVO' : 'INACTIVO'}
+                  label={detalle.activo ? 'Activo' : 'Baja'}
+                  size="sm"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span className="font-mono font-medium tabular-nums">
+                  DNI: {detalle.dni}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Mail size={13} strokeWidth={1.75} aria-hidden="true" />
+                  {detalle.email}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Phone size={13} strokeWidth={1.75} aria-hidden="true" />
+                  {detalle.telefono}
+                </span>
+                {detalle.especialidad && <span>· {detalle.especialidad}</span>}
+              </div>
+
+              {detalle.motivo && (
+                <p className="pt-1 text-xs font-medium text-signal-amber">
+                  {detalle.motivo}
+                </p>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
+
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button
               type="button"
-              onClick={() => void cambiarEstadoLaboral()}
-              className={`${CLASE_BOTON} ${
-                detalle.activo ? 'border-red-200 text-red-600 hover:bg-red-50' : ''
-              }`}
+              variant="outline"
+              size="sm"
+              className={
+                detalle.activo
+                  ? 'border-signal-red-border text-signal-red hover:bg-signal-red-soft hover:text-signal-red'
+                  : 'border-signal-green-border text-signal-green hover:bg-signal-green-soft hover:text-signal-green'
+              }
+              onClick={() => setConfirmarEstado(true)}
             >
-              {detalle.activo ? 'Dar de baja' : 'Reactivar'}
-            </button>
-            <button
+              {detalle.activo ? (
+                <>
+                  <UserX size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Dar de baja</span>
+                </>
+              ) : (
+                <>
+                  <UserCheck size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Reactivar</span>
+                </>
+              )}
+            </Button>
+            <Button
               type="button"
+              size="sm"
               onClick={() => setModalNotificar(true)}
-              className={CLASE_BOTON}
             >
-              Enviar notificación
-            </button>
+              <Bell size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Enviar notificación</span>
+            </Button>
           </div>
         </div>
       </section>
 
-      <section
-        data-testid="documentos-cargados"
-        className="rounded-lg bg-white p-4 shadow"
-      >
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-          Documentos cargados
-        </h2>
-        {detalle.documentos.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">Todavía no cargó documentos.</p>
-        ) : (
-          <ul className="mt-2 flex flex-col gap-2">
-            {detalle.documentos.map((documento) => (
-              <li
-                key={documento.idDocumento}
-                data-testid="documento-admin"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{documento.tipoNombre}</p>
-                  <p className="text-xs text-slate-500">
-                    {documento.tieneVencimiento && documento.fechaVencimiento
-                      ? `Vence: ${formatearFecha(documento.fechaVencimiento)}`
-                      : 'Sin vencimiento'}{' '}
-                    · {documento.nombreArchivo}
-                  </p>
-                  {documento.observacionRrhh && (
-                    <p className="text-xs text-red-600">
-                      Observación: {documento.observacionRrhh}
+      {/* Documentos cargados */}
+      <Card data-testid="documentos-cargados">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="flex items-center gap-2">
+            <FileText
+              size={17}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="text-mining-800"
+            />
+            <span>Documentos cargados</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {detalle.documentos.length === 0 ? (
+            <EmptyState
+              icon={FileText}
+              title="Todavía no cargó documentos."
+              className="border-0 bg-transparent py-6"
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {detalle.documentos.map((documento) => (
+                <li
+                  key={documento.idDocumento}
+                  data-testid="documento-admin"
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-4 transition-colors hover:border-mining-700/25 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-semibold text-foreground">
+                      {documento.tipoNombre}
                     </p>
-                  )}
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CLASE_VIGENCIA[documento.estado]}`}
-                    >
-                      {ETIQUETA_VIGENCIA[documento.estado]}
-                    </span>
-                    {documento.estadoRevision === 'PENDIENTE' && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                        En revisión
-                      </span>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {documento.tieneVencimiento && documento.fechaVencimiento
+                        ? `Vence: ${formatearFecha(documento.fechaVencimiento)}`
+                        : 'Sin vencimiento'}{' '}
+                      · {documento.nombreArchivo}
+                    </p>
+                    {documento.observacionRrhh && (
+                      <p className="rounded-md border border-signal-red-border bg-signal-red-soft px-2.5 py-1 text-xs font-medium text-signal-red">
+                        Observación: {documento.observacionRrhh}
+                      </p>
                     )}
-                    {documento.estadoRevision === 'OBSERVADO' && (
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-                        Observado
-                      </span>
-                    )}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <StatusBadge
+                        status={documento.estado}
+                        label={ETIQUETA_VIGENCIA[documento.estado]}
+                        size="sm"
+                      />
+                      {documento.estadoRevision === 'PENDIENTE' && (
+                        <StatusBadge
+                          status="PENDIENTE"
+                          label="En revisión"
+                          size="sm"
+                        />
+                      )}
+                      {documento.estadoRevision === 'OBSERVADO' && (
+                        <StatusBadge status="OBSERVADO" size="sm" />
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
+
+                  <div className="flex shrink-0 flex-wrap gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDocVer(documento)}
+                    >
+                      <Eye size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Ver archivo</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="border-signal-green-border text-signal-green hover:bg-signal-green-soft hover:text-signal-green"
+                      onClick={() =>
+                        void revisarDocumento(documento.idDocumento, 'VALIDADO')
+                      }
+                    >
+                      <CheckCircle2
+                        size={14}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>Validar</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="border-signal-red-border text-signal-red hover:bg-signal-red-soft hover:text-signal-red"
+                      onClick={() => setDocObservar(documento)}
+                    >
+                      <AlertTriangle
+                        size={14}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>Observar</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setCargaPendiente({
+                          tipo: {
+                            idTipoDocumento: documento.idTipoDocumento,
+                            nombre: documento.tipoNombre,
+                          },
+                          documentoActual: documento,
+                        })
+                      }
+                    >
+                      <Upload size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Subir / Actualizar</span>
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Documentos faltantes */}
+      <Card data-testid="documentos-faltantes">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="flex items-center gap-2">
+            <FileWarning
+              size={17}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="text-signal-red"
+            />
+            <span>Documentos faltantes</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {detalle.documentosFaltantes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No faltan documentos obligatorios.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {detalle.documentosFaltantes.map((tipo) => (
+                <li
+                  key={tipo.idTipoDocumento}
+                  data-testid="faltante-admin"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-signal-red-border bg-signal-red-soft/60 px-4 py-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <StatusBadge status="FALTANTE" size="sm" />
+                    <span className="text-sm font-semibold text-foreground">
+                      {tipo.nombre}
+                    </span>
+                  </div>
+                  <Button
                     type="button"
-                    className={CLASE_BOTON}
-                    onClick={() => setDocVer(documento)}
-                  >
-                    Ver archivo
-                  </button>
-                  <button
-                    type="button"
-                    className={CLASE_BOTON}
-                    onClick={() => void revisarDocumento(documento.idDocumento, 'VALIDADO')}
-                  >
-                    Validar
-                  </button>
-                  <button
-                    type="button"
-                    className={`${CLASE_BOTON} border-red-200 text-red-600 hover:bg-red-50`}
-                    onClick={() => setDocObservar(documento)}
-                  >
-                    Observar
-                  </button>
-                  <button
-                    type="button"
-                    className={CLASE_BOTON}
+                    variant="outline"
+                    size="sm"
                     onClick={() =>
                       setCargaPendiente({
                         tipo: {
-                          idTipoDocumento: documento.idTipoDocumento,
-                          nombre: documento.tipoNombre,
+                          idTipoDocumento: tipo.idTipoDocumento,
+                          nombre: tipo.nombre,
                         },
-                        documentoActual: documento,
                       })
                     }
                   >
-                    Subir / Actualizar
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <Upload size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Subir por RRHH</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
-      <section
-        data-testid="documentos-faltantes"
-        className="rounded-lg bg-white p-4 shadow"
-      >
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-          Documentos faltantes
-        </h2>
-        {detalle.documentosFaltantes.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">No faltan documentos obligatorios.</p>
-        ) : (
-          <ul className="mt-2 flex flex-col gap-2">
-            {detalle.documentosFaltantes.map((tipo) => (
-              <li
-                key={tipo.idTipoDocumento}
-                data-testid="faltante-admin"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 p-3"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-                    Faltante
-                  </span>
-                  <span className="text-sm font-medium">{tipo.nombre}</span>
-                </div>
-                <button
-                  type="button"
-                  className={CLASE_BOTON}
-                  onClick={() =>
-                    setCargaPendiente({
-                      tipo: { idTipoDocumento: tipo.idTipoDocumento, nombre: tipo.nombre },
-                    })
-                  }
-                >
-                  Subir por RRHH
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section
-        data-testid="historial-verificaciones"
-        className="rounded-lg bg-white p-4 shadow"
-      >
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-          Historial de verificaciones en garita
-        </h2>
-        {detalle.ultimasVerificaciones.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">Sin verificaciones registradas.</p>
-        ) : (
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
-                <tr>
-                  <th className="py-1.5 pr-3">Fecha y hora</th>
-                  <th className="py-1.5 pr-3">Método</th>
-                  <th className="py-1.5 pr-3">IP</th>
-                  <th className="py-1.5">Semáforo</th>
-                </tr>
-              </thead>
-              <tbody>
+      {/* Historial de verificaciones */}
+      <Card data-testid="historial-verificaciones">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="flex items-center gap-2">
+            <History
+              size={17}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="text-mining-800"
+            />
+            <span>Historial de verificaciones en garita</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {detalle.ultimasVerificaciones.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Sin verificaciones registradas.
+            </p>
+          ) : (
+            <Table className="min-w-[520px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Fecha y hora</TableHead>
+                  <TableHead>Método</TableHead>
+                  <TableHead>IP</TableHead>
+                  <TableHead>Semáforo</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {detalle.ultimasVerificaciones.map((verificacion) => (
-                  <tr
+                  <TableRow
                     key={verificacion.idVerificacion}
                     data-testid="fila-verificacion"
-                    className="border-b border-slate-100 last:border-0"
                   >
-                    <td className="py-2 pr-3 text-xs">
+                    <TableCell className="font-mono text-xs tabular-nums">
                       {formatearFechaHora(verificacion.fechaVerificacion)}
-                    </td>
-                    <td className="py-2 pr-3 text-xs">{verificacion.metodo}</td>
-                    <td className="py-2 pr-3 text-xs">
+                    </TableCell>
+                    <TableCell className="text-xs font-medium">
+                      {verificacion.metodo}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
                       {verificacion.ipVerificador ?? '—'}
-                    </td>
-                    <td className="py-2">
+                    </TableCell>
+                    <TableCell>
                       <MarcaSemaforo semaforo={verificacion.estadoVerificado} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <ConfirmDialog
+        open={confirmarEstado}
+        onOpenChange={setConfirmarEstado}
+        title={
+          detalle.activo ? 'Dar de baja trabajador' : 'Reactivar trabajador'
+        }
+        description={
+          detalle.activo
+            ? `¿Seguro que querés dar de baja a ${detalle.nombreCompleto}? Su QR quedará bloqueado de inmediato en garita y se cerrarán sus sesiones.`
+            : `¿Seguro que querés reactivar a ${detalle.nombreCompleto}? Volverá a evaluarse su semáforo de aptitud.`
+        }
+        confirmLabel={detalle.activo ? 'Confirmar baja' : 'Confirmar reactivación'}
+        variant={detalle.activo ? 'destructive' : 'default'}
+        loading={cambiandoEstado}
+        onConfirm={ejecutarCambioEstadoLaboral}
+      />
 
       {modalNotificar && (
         <ModalNotificar
@@ -396,7 +557,9 @@ export default function LegajoDetalle() {
         />
       )}
 
-      {docVer && <VisorArchivo documento={docVer} onCerrar={() => setDocVer(null)} />}
+      {docVer && (
+        <VisorArchivo documento={docVer} onCerrar={() => setDocVer(null)} />
+      )}
     </div>
   );
 }
