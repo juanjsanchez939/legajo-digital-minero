@@ -1,3 +1,5 @@
+import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
+
 interface ContadoresRapidosProps {
   vigentes: number;
   proximosRevision: number;
@@ -10,27 +12,59 @@ export function ContadoresRapidos({
   vencidosFaltantes,
 }: ContadoresRapidosProps) {
   return (
-    <div className="mt-4 grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
       <div
-        className="rounded-lg bg-white p-3 text-center shadow"
+        className="flex flex-col items-center rounded-xl border border-border border-t-3 border-t-signal-green bg-card p-3 text-center shadow-2xs"
         data-testid="contador-vigentes"
       >
-        <div className="text-2xl font-bold text-green-600">{vigentes}</div>
-        <div className="text-xs text-slate-500">Vigentes</div>
+        <CheckCircle2
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="mb-1 text-signal-green"
+        />
+        <div className="text-2xl font-bold text-signal-green tabular-nums">
+          {vigentes}
+        </div>
+        <div className="mt-0.5 text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
+          Vigentes
+        </div>
       </div>
+
       <div
-        className="rounded-lg bg-white p-3 text-center shadow"
+        className="flex flex-col items-center rounded-xl border border-border border-t-3 border-t-signal-amber bg-card p-3 text-center shadow-2xs"
         data-testid="contador-proximos"
       >
-        <div className="text-2xl font-bold text-amber-500">{proximosRevision}</div>
-        <div className="text-xs text-slate-500">Próximos / En revisión</div>
+        <Clock
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="mb-1 text-signal-amber"
+        />
+        <div className="text-2xl font-bold text-signal-amber tabular-nums">
+          {proximosRevision}
+        </div>
+        <div className="mt-0.5 text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
+          Próximos / En revisión
+        </div>
       </div>
+
       <div
-        className="rounded-lg bg-white p-3 text-center shadow"
+        className="flex flex-col items-center rounded-xl border border-border border-t-3 border-t-signal-red bg-card p-3 text-center shadow-2xs"
         data-testid="contador-vencidos"
       >
-        <div className="text-2xl font-bold text-red-600">{vencidosFaltantes}</div>
-        <div className="text-xs text-slate-500">Vencidos / Faltantes</div>
+        <AlertTriangle
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="mb-1 text-signal-red"
+        />
+        <div className="text-2xl font-bold text-signal-red tabular-nums">
+          {vencidosFaltantes}
+        </div>
+        <div className="mt-0.5 text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
+          Vencidos / Faltantes
+        </div>
       </div>
     </div>
   );

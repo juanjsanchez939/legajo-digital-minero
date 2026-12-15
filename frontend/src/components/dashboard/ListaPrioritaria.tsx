@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { AlertTriangle, ChevronRight, Clock } from 'lucide-react';
 import type { Documento, TipoDocumento } from '@/types';
 import { formatearFecha } from '@/lib/utils';
 
@@ -35,22 +36,25 @@ export function ListaPrioritaria({
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {proximos.length > 0 && (
-        <section className="rounded-lg bg-white p-4 shadow">
-          <h3 className="text-sm font-semibold text-amber-600">
-            Próximos a vencer
+        <section className="rounded-2xl border border-signal-amber-border bg-card p-4 shadow-2xs">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-signal-amber">
+            <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>Próximos a vencer</span>
           </h3>
-          <ul className="mt-2 flex flex-col gap-2">
+          <ul className="mt-3 flex flex-col gap-2">
             {proximos.map((documento) => (
               <li
                 key={documento.idDocumento}
                 data-testid="item-proximo"
-                className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-3 rounded-xl border border-signal-amber-border/70 bg-signal-amber-soft/70 px-3.5 py-2.5 text-sm"
               >
-                <div>
-                  <p className="font-medium">{documento.tipoNombre}</p>
-                  <p className="text-xs text-slate-500">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-foreground">
+                    {documento.tipoNombre}
+                  </p>
+                  <p className="text-xs text-muted-foreground tabular-nums">
                     {documento.fechaVencimiento
                       ? `Vence: ${formatearFecha(documento.fechaVencimiento)}`
                       : 'Pendiente de revisión'}
@@ -58,9 +62,10 @@ export function ListaPrioritaria({
                 </div>
                 <Link
                   to="/documentos"
-                  className="text-xs font-semibold text-blue-700 hover:underline"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-card px-2.5 py-1.5 text-xs font-semibold text-mining-800 shadow-2xs ring-1 ring-border transition-colors hover:bg-mining-50"
                 >
-                  Actualizar
+                  <span>Actualizar</span>
+                  <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -70,23 +75,24 @@ export function ListaPrioritaria({
 
       {(criticos.length > 0 || documentosFaltantes.length > 0) && (
         <section
-          className="rounded-lg border border-red-200 bg-red-50 p-4 shadow"
+          className="rounded-2xl border border-signal-red-border bg-signal-red-soft/60 p-4 shadow-2xs"
           data-testid="lista-vencidos"
         >
-          <h3 className="text-sm font-semibold text-red-700">
-            Vencidos / Observados / Faltantes
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-signal-red">
+            <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>Vencidos / Observados / Faltantes</span>
           </h3>
-          <ul className="mt-2 flex flex-col gap-2">
+          <ul className="mt-3 flex flex-col gap-2">
             {criticos.map((documento) => (
               <li
                 key={documento.idDocumento}
-                className="flex items-center justify-between rounded-md border border-red-300 bg-white px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-3 rounded-xl border border-signal-red-border/80 bg-card px-3.5 py-2.5 text-sm shadow-2xs"
               >
-                <div>
-                  <p className="font-medium text-red-700">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-signal-red">
                     {documento.tipoNombre}
                   </p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-muted-foreground tabular-nums">
                     {documento.estado === 'VENCIDO'
                       ? `VENCIDO${documento.fechaVencimiento ? ` ${formatearFecha(documento.fechaVencimiento)}` : ''}`
                       : `OBSERVADO POR RRHH${documento.observacionRrhh ? `: ${documento.observacionRrhh}` : ''}`}
@@ -94,26 +100,32 @@ export function ListaPrioritaria({
                 </div>
                 <Link
                   to="/documentos"
-                  className="text-xs font-semibold text-red-700 hover:underline"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-signal-red-soft px-2.5 py-1.5 text-xs font-semibold text-signal-red ring-1 ring-signal-red-border transition-colors hover:bg-signal-red hover:text-white"
                 >
-                  Renovar
+                  <span>Renovar</span>
+                  <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
                 </Link>
               </li>
             ))}
             {documentosFaltantes.map((tipo) => (
               <li
                 key={`faltante-${tipo.idTipoDocumento}`}
-                className="flex items-center justify-between rounded-md border border-red-300 bg-white px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-3 rounded-xl border border-signal-red-border/80 bg-card px-3.5 py-2.5 text-sm shadow-2xs"
               >
-                <div>
-                  <p className="font-medium text-red-700">{tipo.nombre}</p>
-                  <p className="text-xs font-semibold text-red-600">FALTANTE</p>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-signal-red">
+                    {tipo.nombre}
+                  </p>
+                  <p className="text-xs font-semibold text-signal-red">
+                    FALTANTE
+                  </p>
                 </div>
                 <Link
                   to="/documentos"
-                  className="text-xs font-semibold text-red-700 hover:underline"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-signal-red-soft px-2.5 py-1.5 text-xs font-semibold text-signal-red ring-1 ring-signal-red-border transition-colors hover:bg-signal-red hover:text-white"
                 >
-                  Cargar
+                  <span>Cargar</span>
+                  <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
                 </Link>
               </li>
             ))}

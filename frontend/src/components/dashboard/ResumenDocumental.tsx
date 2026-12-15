@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
+import { ChevronRight, FileText } from 'lucide-react';
 import type { Documento, TipoDocumento } from '@/types';
+import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 import { formatearFecha } from '@/lib/utils';
 
 interface ResumenDocumentalProps {
@@ -18,43 +20,15 @@ type EstadoFila =
 
 const ESTILOS_ESTADO: Record<
   EstadoFila,
-  { etiqueta: string; barra: string; badge: string }
+  { barra: string; badgeStatus?: StatusBadgeVariant; etiqueta: string }
 > = {
-  VIGENTE: {
-    etiqueta: 'Vigente',
-    barra: 'bg-green-500',
-    badge: 'bg-green-100 text-green-700',
-  },
-  EN_REVISION: {
-    etiqueta: 'En revisión',
-    barra: 'bg-amber-400',
-    badge: 'bg-amber-100 text-amber-700',
-  },
-  PROXIMO: {
-    etiqueta: 'Próximo',
-    barra: 'bg-amber-400',
-    badge: 'bg-amber-100 text-amber-700',
-  },
-  VENCIDO: {
-    etiqueta: 'Vencido',
-    barra: 'bg-red-600',
-    badge: 'bg-red-100 text-red-700',
-  },
-  OBSERVADO: {
-    etiqueta: 'Observado',
-    barra: 'bg-red-600',
-    badge: 'bg-red-100 text-red-700',
-  },
-  FALTANTE: {
-    etiqueta: 'Faltante',
-    barra: 'bg-red-600',
-    badge: 'bg-red-100 text-red-700',
-  },
-  SIN_CARGAR: {
-    etiqueta: 'Sin cargar',
-    barra: 'bg-slate-300',
-    badge: 'bg-slate-100 text-slate-600',
-  },
+  VIGENTE: { barra: 'bg-signal-green', badgeStatus: 'VIGENTE', etiqueta: 'Vigente' },
+  EN_REVISION: { barra: 'bg-signal-amber', badgeStatus: 'PENDIENTE', etiqueta: 'En revisión' },
+  PROXIMO: { barra: 'bg-signal-amber', badgeStatus: 'PROXIMO', etiqueta: 'Próximo' },
+  VENCIDO: { barra: 'bg-signal-red', badgeStatus: 'VENCIDO', etiqueta: 'Vencido' },
+  OBSERVADO: { barra: 'bg-signal-red', badgeStatus: 'OBSERVADO', etiqueta: 'Observado' },
+  FALTANTE: { barra: 'bg-signal-red', badgeStatus: 'FALTANTE', etiqueta: 'Faltante' },
+  SIN_CARGAR: { barra: 'bg-slate-300', etiqueta: 'Sin cargar' },
 };
 
 function estadoDeFila(
@@ -104,13 +78,22 @@ export function ResumenDocumental({
 }: ResumenDocumentalProps) {
   return (
     <section
-      className="mt-4 rounded-lg bg-white p-4 shadow"
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
       data-testid="resumen-documental"
     >
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-        Resumen documental
-      </h3>
-      <ul className="mt-2 flex flex-col">
+      <div className="flex items-center gap-2 border-b border-border bg-slate-50/80 px-4 py-3">
+        <FileText
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="text-mining-800"
+        />
+        <h3 className="text-sm font-semibold text-foreground">
+          Resumen documental
+        </h3>
+      </div>
+
+      <ul className="divide-y divide-border/70 px-4">
         {tiposDocumento.map((tipo) => {
           const documento = documentos.find(
             (d) => d.idTipoDocumento === tipo.idTipoDocumento
@@ -121,34 +104,45 @@ export function ResumenDocumental({
           return (
             <li
               key={tipo.idTipoDocumento}
-              className="flex items-center gap-3 border-b border-slate-100 py-2.5 last:border-b-0"
+              className="flex items-center gap-3 py-3"
             >
               <span
-                className={`h-10 w-1.5 shrink-0 rounded ${estilos.barra}`}
-                aria-hidden
+                className={`h-10 w-1.5 shrink-0 rounded-full ${estilos.barra}`}
+                aria-hidden="true"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
+                <p className="truncate text-sm font-semibold text-foreground">
                   {tipo.nombre}
                   {tipo.obligatorio && (
-                    <span className="ml-1 text-xs text-slate-400">
+                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                       (Obligatorio)
                     </span>
                   )}
                 </p>
-                <p className="truncate text-xs text-slate-500">{detalle}</p>
+                <p className="truncate text-xs text-muted-foreground tabular-nums">
+                  {detalle}
+                </p>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${estilos.badge}`}
-              >
-                {estilos.etiqueta}
-              </span>
-              <Link
-                to="/documentos"
-                className="shrink-0 text-xs font-semibold text-blue-700 hover:underline"
-              >
-                {documento ? 'Actualizar' : 'Cargar'}
-              </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                {estilos.badgeStatus ? (
+                  <StatusBadge
+                    status={estilos.badgeStatus}
+                    label={estilos.etiqueta}
+                    size="sm"
+                  />
+                ) : (
+                  <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    {estilos.etiqueta}
+                  </span>
+                )}
+                <Link
+                  to="/documentos"
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-mining-800 hover:text-mining-950 hover:underline"
+                >
+                  <span>{documento ? 'Actualizar' : 'Cargar'}</span>
+                  <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
+                </Link>
+              </div>
             </li>
           );
         })}

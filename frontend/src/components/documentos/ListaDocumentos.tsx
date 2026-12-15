@@ -1,4 +1,8 @@
+import { Eye, FileText, RefreshCw, Trash2 } from 'lucide-react';
 import type { Documento, EstadoDocumento, EstadoRevision } from '@/types';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 import { formatearFecha } from '@/lib/utils';
 
 interface ListaDocumentosProps {
@@ -9,23 +13,23 @@ interface ListaDocumentosProps {
   onEliminar: (documento: Documento) => void;
 }
 
-const BADGE_ESTADO: Record<EstadoDocumento, { etiqueta: string; clase: string }> = {
-  VIGENTE: { etiqueta: 'Vigente', clase: 'bg-green-100 text-green-700' },
-  PROXIMO: { etiqueta: 'Próximo', clase: 'bg-amber-100 text-amber-700' },
-  VENCIDO: { etiqueta: 'Vencido', clase: 'bg-red-100 text-red-700' },
+const BADGE_ESTADO: Record<
+  EstadoDocumento,
+  { status: StatusBadgeVariant; label: string }
+> = {
+  VIGENTE: { status: 'VIGENTE', label: 'Vigente' },
+  PROXIMO: { status: 'PROXIMO', label: 'Próximo' },
+  VENCIDO: { status: 'VENCIDO', label: 'Vencido' },
 };
 
 const BADGE_REVISION: Record<
   EstadoRevision,
-  { etiqueta: string; clase: string } | null
+  { status: StatusBadgeVariant; label: string } | null
 > = {
   VALIDADO: null,
-  PENDIENTE: { etiqueta: 'En revisión', clase: 'bg-amber-100 text-amber-700' },
-  OBSERVADO: { etiqueta: 'Observado', clase: 'bg-red-100 text-red-700' },
+  PENDIENTE: { status: 'PENDIENTE', label: 'En revisión' },
+  OBSERVADO: { status: 'OBSERVADO', label: 'Observado' },
 };
-
-const CLASE_BOTON =
-  'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100';
 
 export function ListaDocumentos({
   documentos,
@@ -36,14 +40,16 @@ export function ListaDocumentos({
 }: ListaDocumentosProps) {
   if (documentos.length === 0) {
     return (
-      <p className="rounded-lg bg-white p-4 text-center text-sm text-slate-500 shadow">
-        Todavía no cargaste documentos.
-      </p>
+      <EmptyState
+        icon={FileText}
+        title="Todavía no cargaste documentos."
+        description="Subí tus certificados obligatorios u opcionales para mantener tu legajo al día."
+      />
     );
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-3">
       {documentos.map((documento) => {
         const badgeEstado = BADGE_ESTADO[documento.estado];
         const badgeRevision = BADGE_REVISION[documento.estadoRevision];
@@ -51,62 +57,82 @@ export function ListaDocumentos({
         return (
           <li
             key={documento.idDocumento}
-            className="flex items-center justify-between gap-2 rounded-lg bg-white p-3 shadow"
+            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-2xs transition-colors hover:border-mining-700/25 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{documento.tipoNombre}</p>
-              <p className="truncate text-xs text-slate-500">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {documento.tipoNombre}
+                </p>
+                {documento.obligatorio && (
+                  <span className="rounded-md bg-mining-50 px-1.5 py-0.5 text-[11px] font-medium text-mining-800">
+                    Obligatorio
+                  </span>
+                )}
+              </div>
+
+              <p className="truncate text-xs text-muted-foreground tabular-nums">
                 {documento.tieneVencimiento && documento.fechaVencimiento
                   ? `Vence: ${formatearFecha(documento.fechaVencimiento)}`
                   : 'Sin vencimiento'}{' '}
                 · {documento.nombreArchivo}
               </p>
-              {documento.estadoRevision === 'OBSERVADO' && documento.observacionRrhh && (
-                <p className="truncate text-xs text-red-600">
-                  Observación: {documento.observacionRrhh}
-                </p>
-              )}
-              <div className="mt-1 flex gap-1.5">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badgeEstado.clase}`}
-                >
-                  {badgeEstado.etiqueta}
-                </span>
+
+              {documento.estadoRevision === 'OBSERVADO' &&
+                documento.observacionRrhh && (
+                  <p className="rounded-md border border-signal-red-border bg-signal-red-soft px-2.5 py-1 text-xs font-medium text-signal-red">
+                    Observación: {documento.observacionRrhh}
+                  </p>
+                )}
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                <StatusBadge
+                  status={badgeEstado.status}
+                  label={badgeEstado.label}
+                  size="sm"
+                />
                 {badgeRevision && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badgeRevision.clase}`}
-                  >
-                    {badgeRevision.etiqueta}
-                  </span>
+                  <StatusBadge
+                    status={badgeRevision.status}
+                    label={badgeRevision.label}
+                    size="sm"
+                  />
                 )}
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-col gap-1">
-              <button
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-col sm:items-stretch">
+              <Button
                 type="button"
-                className={CLASE_BOTON}
+                variant="outline"
+                size="sm"
                 onClick={() => onVer(documento)}
               >
-                Ver
-              </button>
-              <button
+                <Eye size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>Ver</span>
+              </Button>
+              <Button
                 type="button"
-                className={CLASE_BOTON}
+                variant="secondary"
+                size="sm"
                 disabled={isOffline}
                 onClick={() => onRenovar(documento)}
               >
-                Renovar
-              </button>
+                <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>Renovar</span>
+              </Button>
               {!documento.obligatorio && (
-                <button
+                <Button
                   type="button"
-                  className={`${CLASE_BOTON} border-red-200 text-red-600 hover:bg-red-50`}
+                  variant="outline"
+                  size="sm"
+                  className="border-signal-red-border text-signal-red hover:bg-signal-red-soft hover:text-signal-red"
                   disabled={isOffline}
                   onClick={() => onEliminar(documento)}
                 >
-                  Eliminar
-                </button>
+                  <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Eliminar</span>
+                </Button>
               )}
             </div>
           </li>

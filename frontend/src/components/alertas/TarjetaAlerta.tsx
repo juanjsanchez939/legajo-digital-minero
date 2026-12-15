@@ -1,4 +1,6 @@
+import { Bell, Check, Info, Mail, type LucideIcon } from 'lucide-react';
 import type { Alerta } from '@/types';
+import { Button } from '@/components/ui/button';
 import { formatearFechaHora } from '@/lib/utils';
 
 interface TarjetaAlertaProps {
@@ -7,41 +9,71 @@ interface TarjetaAlertaProps {
   onMarcarLeida: (idAlerta: number) => void;
 }
 
-const ETIQUETA_TIPO: Record<Alerta['tipo'], string> = {
-  PUSH: 'Notificación',
-  EMAIL: 'Correo',
-  DASHBOARD: 'Aviso',
+const TIPO_CONFIG: Record<Alerta['tipo'], { etiqueta: string; icon: LucideIcon }> = {
+  PUSH: { etiqueta: 'Notificación', icon: Bell },
+  EMAIL: { etiqueta: 'Correo', icon: Mail },
+  DASHBOARD: { etiqueta: 'Aviso', icon: Info },
 };
 
-export function TarjetaAlerta({ alerta, offline = false, onMarcarLeida }: TarjetaAlertaProps) {
+export function TarjetaAlerta({
+  alerta,
+  offline = false,
+  onMarcarLeida,
+}: TarjetaAlertaProps) {
   const sinLeer = !alerta.fechaLeida;
+  const tipo = TIPO_CONFIG[alerta.tipo];
+  const Icono = tipo.icon;
 
   return (
     <li
       data-testid="tarjeta-alerta"
-      className={`rounded-lg p-3 shadow ${
-        sinLeer ? 'border-l-4 border-[#0f2e5a] bg-white' : 'bg-white/70'
+      className={`rounded-xl border p-4 shadow-2xs transition-colors ${
+        sinLeer
+          ? 'border-border border-l-4 border-l-mining-900 bg-card'
+          : 'border-border/70 bg-card/70'
       }`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className={`text-sm ${sinLeer ? 'font-semibold' : 'font-medium text-slate-600'}`}>
-            {alerta.mensaje}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {formatearFechaHora(alerta.fechaEnvio)} · {ETIQUETA_TIPO[alerta.tipo]}
-            {alerta.documentoNombre ? ` · ${alerta.documentoNombre}` : ''}
-          </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <div
+            className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
+              sinLeer
+                ? 'bg-mining-50 text-mining-900'
+                : 'bg-muted text-muted-foreground'
+            }`}
+            aria-hidden="true"
+          >
+            <Icono size={15} strokeWidth={1.75} />
+          </div>
+          <div className="min-w-0">
+            <p
+              className={`text-sm leading-snug ${
+                sinLeer
+                  ? 'font-semibold text-foreground'
+                  : 'font-medium text-muted-foreground'
+              }`}
+            >
+              {alerta.mensaje}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+              {formatearFechaHora(alerta.fechaEnvio)} · {tipo.etiqueta}
+              {alerta.documentoNombre ? ` · ${alerta.documentoNombre}` : ''}
+            </p>
+          </div>
         </div>
+
         {sinLeer && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={offline}
             onClick={() => onMarcarLeida(alerta.idAlerta)}
-            className="shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            className="shrink-0"
           >
-            Marcar como leída
-          </button>
+            <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Marcar como leída</span>
+          </Button>
         )}
       </div>
     </li>
