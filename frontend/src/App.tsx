@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { ToastProvider } from './components/ui/toast';
 import { AuthGuard } from './components/auth/AuthGuard';
 import { AppLayout } from './components/layout/AppLayout';
 import { AdminGuard } from './components/admin/AdminGuard';
@@ -21,7 +22,8 @@ import Backups from './pages/admin/Backups';
 
 function App() {
   return (
-    <Routes>
+    <ToastProvider>
+      <Routes>
       {/* Rutas públicas */}
       <Route path="/login" element={<Login />} />
       <Route path="/registro" element={<Registro />} />
@@ -61,9 +63,10 @@ function App() {
         <Route path="/perfil" element={<Perfil />} />
       </Route>
 
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </ToastProvider>
   );
 }
 

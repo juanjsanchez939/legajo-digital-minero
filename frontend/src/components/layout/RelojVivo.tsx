@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 interface RelojVivoProps {
   className?: string;
   /** Muestra también la fecha (dd/MM/yyyy) antes de la hora. */
   conFecha?: boolean;
+  /** Muestra un indicador luminoso sutil de reloj en vivo. */
+  conPulso?: boolean;
 }
 
 /** Reloj en hora de San Juan que se actualiza cada segundo. */
-export function RelojVivo({ className, conFecha = false }: RelojVivoProps) {
+export function RelojVivo({
+  className,
+  conFecha = false,
+  conPulso = false,
+}: RelojVivoProps) {
   const [ahora, setAhora] = useState(() => new Date());
 
   useEffect(() => {
@@ -31,8 +38,14 @@ export function RelojVivo({ className, conFecha = false }: RelojVivoProps) {
   });
 
   return (
-    <span className={className}>
-      {fecha ? `${fecha} ${hora}` : hora}
+    <span className={cn('inline-flex items-center gap-1.5 tabular-nums', className)}>
+      {conPulso && (
+        <span
+          aria-hidden="true"
+          className="size-1.5 shrink-0 rounded-full bg-emerald-400 animate-pulse-soft"
+        />
+      )}
+      <span>{fecha ? `${fecha} ${hora}` : hora}</span>
     </span>
   );
 }

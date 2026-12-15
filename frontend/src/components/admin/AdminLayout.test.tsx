@@ -76,4 +76,24 @@ describe('AdminLayout', () => {
     );
     expect(localStorage.getItem('accessToken')).toBeNull();
   });
+
+  it('alterna el menú móvil con aria-expanded y mantiene un único enlace por sección', async () => {
+    localStorage.setItem('accessToken', 'token');
+    localStorage.setItem('usuario', JSON.stringify(admin));
+    const user = userEvent.setup();
+
+    renderLayout();
+
+    const botonMenu = screen.getByRole('button', { name: 'Abrir menú' });
+    expect(botonMenu.getAttribute('aria-expanded')).toBe('false');
+
+    await user.click(botonMenu);
+    expect(botonMenu.getAttribute('aria-expanded')).toBe('true');
+
+    expect(screen.getAllByRole('link', { name: 'Padrón' })).toHaveLength(1);
+    expect(
+      screen.getAllByRole('link', { name: 'Tipos de documento' })
+    ).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'Backups' })).toHaveLength(1);
+  });
 });

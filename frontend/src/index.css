@@ -1,22 +1,65 @@
 @import 'tailwindcss';
 
 @theme {
+  /* Paleta institucional minera */
   --color-mining-950: #07182f;
   --color-mining-900: #0f2e5a;
   --color-mining-800: #153c73;
   --color-mining-700: #1d4f92;
+  --color-mining-600: #2563eb;
   --color-mining-100: #e8eef7;
   --color-mining-50: #f4f7fb;
-  --color-signal-green: #16a34a;
-  --color-signal-yellow: #eab308;
-  --color-signal-red: #dc2626;
-  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Tokens semánticos UI (tema claro corporativo de alto contraste) */
+  --color-background: #f4f6f9;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0f172a;
+  --color-primary: #0f2e5a;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e8eef7;
+  --color-secondary-foreground: #0f2e5a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #475569;
+  --color-accent: #e8eef7;
+  --color-accent-foreground: #0f2e5a;
+  --color-destructive: #b91c1c;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
+  --color-ring: #1d4f92;
+
+  /* Semáforo de aptitud (contraste AAA sobre blanco y fondos suaves) */
+  --color-signal-green: #15803d;
+  --color-signal-green-soft: #ecfdf5;
+  --color-signal-green-border: #86efac;
+
+  --color-signal-yellow: #b45309;
+  --color-signal-amber: #b45309;
+  --color-signal-amber-soft: #fffbeb;
+  --color-signal-amber-border: #fcd34d;
+
+  --color-signal-red: #b91c1c;
+  --color-signal-red-soft: #fef2f2;
+  --color-signal-red-border: #fca5a5;
+
+  /* Tipografías offline-safe */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radios base */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
 }
 
 :root {
   font-family: var(--font-sans);
-  color: #0f172a;
-  background-color: #f4f7fb;
+  color: var(--color-foreground);
+  background-color: var(--color-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -31,10 +74,83 @@ body,
 
 body {
   margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Animaciones GPU-accelerated (solo transform y opacity) */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-shimmer {
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
 }

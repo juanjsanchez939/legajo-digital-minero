@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -45,7 +46,9 @@ export function InstallButton() {
       disabled={instalando}
       variant="outline"
       size="sm"
+      className="border-white/25 bg-white/10 text-white shadow-none hover:bg-white/20 hover:text-white"
     >
+      <Download size={14} strokeWidth={1.75} aria-hidden="true" />
       {instalando ? 'Instalando…' : 'Instalar app'}
     </Button>
   );
