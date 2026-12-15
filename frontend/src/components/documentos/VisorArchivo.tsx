@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, FileText, Image as ImageIcon, X } from 'lucide-react';
 import type { Documento } from '@/types';
 import { apiFetchBlob } from '@/lib/apiClient';
+import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,6 +21,7 @@ export function VisorArchivo({ documento, onCerrar }: VisorArchivoProps) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const esImagen = /\.(jpe?g|png)$/i.test(documento.nombreArchivo);
+  useEscapeClose(onCerrar);
 
   useEffect(() => {
     let cancelado = false;

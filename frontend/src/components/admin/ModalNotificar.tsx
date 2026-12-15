@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Bell, Loader2, Send, X } from 'lucide-react';
+import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +15,7 @@ export function ModalNotificar({ onCerrar, onEnviar }: ModalNotificarProps) {
   const [mensaje, setMensaje] = useState('');
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  useEscapeClose(onCerrar, !enviando);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

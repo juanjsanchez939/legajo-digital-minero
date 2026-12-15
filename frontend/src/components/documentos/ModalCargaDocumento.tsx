@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { CheckCircle2, FileUp, Loader2, X } from 'lucide-react';
 import type { Documento, TipoDocumento } from '@/types';
 import { validarArchivo } from '@/hooks/useDocumentos';
+import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { obtenerHoyEnSanJuan } from '@/lib/semaforo';
 import { formatearFecha } from '@/lib/utils';
 import { AlertBanner } from '@/components/ui/alert-banner';
@@ -48,6 +49,7 @@ export function ModalCargaDocumento({
 }: ModalCargaDocumentoProps) {
   const esRenovacion = documentoARenovar !== null;
   const hoy = obtenerHoyEnSanJuan();
+  useEscapeClose(onCerrar, !enviando);
 
   const [paso, setPaso] = useState<Paso>('formulario');
   const [idTipoDocumento, setIdTipoDocumento] = useState<number>(

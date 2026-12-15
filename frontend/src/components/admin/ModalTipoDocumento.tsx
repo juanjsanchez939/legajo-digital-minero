@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FileCog, Loader2, Save, X } from 'lucide-react';
 import type { TipoDocumentoAdmin } from '@/types';
+import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +34,7 @@ export function ModalTipoDocumento({
   const [activo, setActivo] = useState(tipo?.activo ?? true);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  useEscapeClose(onCerrar, !guardando);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

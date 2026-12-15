@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
@@ -24,6 +25,7 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  useEscapeClose(() => setMenuAbierto(false), menuAbierto);
 
   async function cerrarSesion() {
     await logout();
