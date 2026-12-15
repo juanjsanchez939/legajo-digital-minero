@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { ScanLine, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
 import {
   CredencialVerificacion,
   mapearErrorVerificacion,
 } from '@/components/garita/CredencialVerificacion';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { VerificacionResponse } from '@/types';
 
 export default function Verificacion() {
@@ -33,26 +36,70 @@ export default function Verificacion() {
   }, [qrToken]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0f2e5a] px-4 py-8">
-      <div className="w-full max-w-md">
-        <h1 className="mb-4 text-center text-lg font-bold text-white">
-          Legajo Minero — Verificación
-        </h1>
-        {cargando ? (
-          <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-500 shadow-lg">
-            Verificando credencial…
-          </p>
-        ) : error ? (
-          <p
-            role="alert"
-            className="rounded-xl bg-white p-6 text-center text-sm text-red-600 shadow-lg"
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex size-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-blue-100"
+              aria-hidden="true"
+            >
+              <ShieldCheck size={19} strokeWidth={1.75} />
+            </div>
+            <div>
+              <h1 className="text-sm font-bold leading-tight text-white">
+                Legajo Minero — Verificación
+              </h1>
+              <p className="text-xs text-blue-200/80">
+                Credencial pública de acreditación
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/garita"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
           >
-            {error}
-          </p>
+            <ScanLine size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Buscar por DNI</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-6 sm:py-10">
+        {cargando ? (
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <p className="mb-4 text-center text-sm font-medium text-muted-foreground">
+              Verificando credencial…
+            </p>
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <div className="mt-4 flex items-center gap-4">
+              <Skeleton className="size-16 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-5 w-44" />
+                <Skeleton className="h-4 w-28" />
+              </div>
+            </div>
+            <Skeleton className="mt-5 h-28 w-full rounded-xl" />
+          </div>
+        ) : error ? (
+          <div className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <AlertBanner variant="error" title="No se pudo verificar">
+              {error}
+            </AlertBanner>
+            <div className="text-center">
+              <Link
+                to="/garita"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-mining-800 hover:text-mining-950 hover:underline"
+              >
+                <ScanLine size={15} strokeWidth={1.75} aria-hidden="true" />
+                Intentar verificación por DNI
+              </Link>
+            </div>
+          </div>
         ) : (
           resultado && <CredencialVerificacion resultado={resultado} />
         )}
-      </div>
+      </main>
     </div>
   );
 }

@@ -1,6 +1,16 @@
+import {
+  AlertTriangle,
+  Ban,
+  Clock,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import type { VerificacionResponse } from '@/types';
 import { HttpError } from '@/lib/apiClient';
 import { formatearFecha, formatearFechaHora } from '@/lib/utils';
+import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 
 const ETIQUETA_SEMAFORO: Record<VerificacionResponse['semaforoGeneral'], string> = {
   VERDE: 'APTO',
@@ -8,17 +18,30 @@ const ETIQUETA_SEMAFORO: Record<VerificacionResponse['semaforoGeneral'], string>
   ROJO: 'NO APTO',
 };
 
-const CLASE_SEMAFORO: Record<VerificacionResponse['semaforoGeneral'], string> = {
-  VERDE: 'bg-green-500 shadow-[0_0_50px_rgba(34,197,94,0.55)]',
-  AMARILLO: 'bg-amber-400 shadow-[0_0_50px_rgba(251,191,36,0.55)]',
-  ROJO: 'bg-red-600 shadow-[0_0_50px_rgba(220,38,38,0.55)]',
+const SUBTITULO_SEMAFORO: Record<VerificacionResponse['semaforoGeneral'], string> = {
+  VERDE: 'Habilitado para operar',
+  AMARILLO: 'Revisar documentación próxima o pendiente',
+  ROJO: 'Ingreso no habilitado',
 };
 
-const CLASE_VIGENCIA: Record<string, string> = {
-  VIGENTE: 'bg-green-100 text-green-700',
-  PROXIMO: 'bg-amber-100 text-amber-700',
-  VENCIDO: 'bg-red-100 text-red-700',
+const BANNER_SEMAFORO: Record<
+  VerificacionResponse['semaforoGeneral'],
+  { bg: string; icon: LucideIcon }
+> = {
+  VERDE: { bg: 'bg-signal-green text-white', icon: ShieldCheck },
+  AMARILLO: { bg: 'bg-signal-amber text-white', icon: AlertTriangle },
+  ROJO: { bg: 'bg-signal-red text-white', icon: ShieldAlert },
 };
+
+const ESTADOS_BADGE = new Set<string>([
+  'VIGENTE',
+  'PROXIMO',
+  'VENCIDO',
+  'FALTANTE',
+  'VALIDADO',
+  'PENDIENTE',
+  'OBSERVADO',
+]);
 
 /** Convierte errores de la API de verificación en mensajes para la garita. */
 export function mapearErrorVerificacion(error: unknown): string {
@@ -58,93 +81,149 @@ export function CredencialVerificacion({ resultado }: CredencialVerificacionProp
   const etiqueta = inactivo
     ? 'TRABAJADOR INACTIVO'
     : ETIQUETA_SEMAFORO[resultado.semaforoGeneral];
-  const claseCirculo = inactivo
-    ? CLASE_SEMAFORO.ROJO
-    : CLASE_SEMAFORO[resultado.semaforoGeneral];
+  const subtitulo = inactivo
+    ? 'Baja laboral vigente — ingreso no habilitado'
+    : SUBTITULO_SEMAFORO[resultado.semaforoGeneral];
+  const banner = inactivo
+    ? { bg: 'bg-signal-red text-white', icon: Ban }
+    : BANNER_SEMAFORO[resultado.semaforoGeneral];
+  const BannerIcon = banner.icon;
+
+  const iniciales = resultado.nombreCompleto
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join('')
+    .toUpperCase();
 
   return (
-    <div className="rounded-xl bg-white p-5 shadow-lg" data-testid="credencial">
-      <div className="flex items-center gap-4">
-        {fotoServible(resultado.fotoPerfilUrl) ? (
-          <img
-            src={resultado.fotoPerfilUrl}
-            alt={`Foto de ${resultado.nombreCompleto}`}
-            className="h-16 w-16 rounded-full object-cover"
-          />
-        ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#0f2e5a] text-xl font-bold text-white">
-            {resultado.nombreCompleto
-              .split(' ')
-              .slice(0, 2)
-              .map((parte) => parte[0])
-              .join('')}
+    <article
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg animate-fade-up"
+      data-testid="credencial"
+    >
+      {/* Encabezado de semáforo de alto contraste para lectura rápida en garita */}
+      <div className={`px-5 py-5 ${banner.bg}`}>
+        <div className="flex items-center gap-3.5">
+          <div
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/15"
+            aria-hidden="true"
+          >
+            <BannerIcon size={28} strokeWidth={2} />
           </div>
-        )}
-        <div>
-          <h2 className="text-lg font-bold text-slate-800">
-            {resultado.nombreCompleto}
-          </h2>
-          <p className="text-sm text-slate-500">DNI: {resultado.dniEnmascarado}</p>
-          {resultado.especialidad && (
-            <p className="text-sm text-slate-500">{resultado.especialidad}</p>
-          )}
+          <div className="min-w-0">
+            <p className="text-xl font-black tracking-tight sm:text-2xl">
+              {etiqueta}
+            </p>
+            <p className="text-xs font-medium text-white/90 sm:text-sm">
+              {subtitulo}
+            </p>
+          </div>
         </div>
+        {resultado.motivo && (
+          <p className="mt-3 rounded-lg bg-black/15 px-3 py-2 text-xs font-medium text-white sm:text-sm">
+            {resultado.motivo}
+          </p>
+        )}
       </div>
 
-      <div
-        className={`mx-auto mt-5 flex h-40 w-40 items-center justify-center rounded-full ${claseCirculo}`}
-      >
-        <span className="px-4 text-center text-sm font-black leading-tight text-white">
-          {etiqueta}
-        </span>
-      </div>
+      {/* Identidad del titular */}
+      <div className="p-5">
+        <div className="flex items-center gap-4">
+          {fotoServible(resultado.fotoPerfilUrl) ? (
+            <img
+              src={resultado.fotoPerfilUrl}
+              alt={`Foto de ${resultado.nombreCompleto}`}
+              className="size-16 shrink-0 rounded-full border-2 border-border object-cover"
+            />
+          ) : (
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-mining-100 bg-mining-900 text-lg font-bold text-white">
+              {iniciales}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-lg font-bold tracking-tight text-foreground">
+              {resultado.nombreCompleto}
+            </h2>
+            <p className="mt-0.5 font-mono text-sm font-medium text-muted-foreground tabular-nums">
+              DNI: {resultado.dniEnmascarado}
+            </p>
+            {resultado.especialidad && (
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                {resultado.especialidad}
+              </p>
+            )}
+          </div>
+        </div>
 
-      {resultado.motivo && (
-        <p className="mt-3 text-center text-sm font-medium text-slate-600">
-          {resultado.motivo}
+        {/* Sello de fecha y hora de verificación */}
+        <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
+            Consultado: {formatearFechaHora(resultado.fechaHoraConsultaUtc)}
+          </span>
+        </div>
+
+        {/* Tabla compacta de estado documental */}
+        <div className="mt-4 overflow-x-auto rounded-xl border border-border">
+          <table
+            className="w-full border-collapse text-left text-sm"
+            data-testid="tabla-documentos"
+          >
+            <thead>
+              <tr className="border-b border-border bg-slate-50 text-xs font-semibold text-muted-foreground">
+                <th className="px-3 py-2.5">Documento</th>
+                <th className="px-3 py-2.5">Vigencia</th>
+                <th className="px-3 py-2.5">Revisión</th>
+                <th className="px-3 py-2.5">Vencimiento</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/70">
+              {resultado.documentos.map((documento, indice) => (
+                <tr key={`${documento.tipoNombre}-${indice}`}>
+                  <td className="px-3 py-2.5 font-medium text-foreground">
+                    {documento.tipoNombre}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {ESTADOS_BADGE.has(documento.estadoVigencia) ? (
+                      <StatusBadge
+                        status={documento.estadoVigencia as StatusBadgeVariant}
+                        size="sm"
+                      />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {documento.estadoVigencia}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {ESTADOS_BADGE.has(documento.estadoRevision) ? (
+                      <StatusBadge
+                        status={documento.estadoRevision as StatusBadgeVariant}
+                        size="sm"
+                      />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {documento.estadoRevision}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground tabular-nums">
+                    {documento.fechaVencimiento
+                      ? formatearFecha(documento.fechaVencimiento)
+                      : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+          <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
+          <span>Verificación de garita — los archivos originales no se exponen.</span>
         </p>
-      )}
-
-      <p className="mt-3 text-center text-xs text-slate-400">
-        Consultado: {formatearFechaHora(resultado.fechaHoraConsultaUtc)}
-      </p>
-
-      <table className="mt-4 w-full text-left text-sm" data-testid="tabla-documentos">
-        <thead>
-          <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
-            <th className="py-1.5">Documento</th>
-            <th className="py-1.5">Vigencia</th>
-            <th className="py-1.5">Revisión</th>
-            <th className="py-1.5">Vencimiento</th>
-          </tr>
-        </thead>
-        <tbody>
-          {resultado.documentos.map((documento, indice) => (
-            <tr key={`${documento.tipoNombre}-${indice}`} className="border-b border-slate-100">
-              <td className="py-2 font-medium">{documento.tipoNombre}</td>
-              <td className="py-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                    CLASE_VIGENCIA[documento.estadoVigencia] ?? 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {documento.estadoVigencia}
-                </span>
-              </td>
-              <td className="py-2 text-xs text-slate-500">{documento.estadoRevision}</td>
-              <td className="py-2 text-xs text-slate-500">
-                {documento.fechaVencimiento
-                  ? formatearFecha(documento.fechaVencimiento)
-                  : '—'}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <p className="mt-3 text-center text-xs text-slate-400">
-        Verificación de garita — los archivos originales no se exponen.
-      </p>
-    </div>
+      </div>
+    </article>
   );
 }

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, Loader2, Mail } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
+import { AuthShell } from '@/components/auth/AuthShell';
+import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function RecuperarContrasena() {
   const [email, setEmail] = useState('');
@@ -33,77 +35,79 @@ export default function RecuperarContrasena() {
       );
       setEnviado(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al solicitar la recuperación');
+      setError(
+        e instanceof Error ? e.message : 'Error al solicitar la recuperación'
+      );
     } finally {
       setEnviando(false);
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0f2e5a] px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-center text-xl text-[#0f2e5a]">
-            Recuperar contraseña
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {enviado ? (
-            <div className="flex flex-col gap-4">
-              <div
-                role="status"
-                className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700"
-              >
-                Si el correo existe en nuestro sistema, te enviamos un enlace
-                para restablecer tu contraseña. Revisá tu casilla y la carpeta
-                de spam.
-              </div>
-              <Link
-                to="/login"
-                className="text-center text-sm text-blue-700 hover:underline"
-              >
-                Volver a iniciar sesión
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-                >
-                  {error}
-                </div>
-              )}
+    <AuthShell
+      title="Recuperar contraseña"
+      subtitle="Te enviaremos un enlace temporal (válido por 1 hora) a tu correo registrado."
+    >
+      {enviado ? (
+        <div className="flex flex-col gap-5">
+          <AlertBanner variant="success" title="Solicitud enviada">
+            Si el correo existe en nuestro sistema, te enviamos un enlace para
+            restablecer tu contraseña. Revisá tu casilla y la carpeta de spam.
+          </AlertBanner>
+          <Link
+            to="/login"
+            className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-mining-800 hover:text-mining-950 hover:underline"
+          >
+            <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+            Volver a iniciar sesión
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          {error && <AlertBanner variant="error">{error}</AlertBanner>}
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="email" className="text-sm font-medium">
-                  Correo electrónico
-                </label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="usuario@minera.com"
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="email" className="text-sm font-medium text-foreground">
+              Correo electrónico
+            </label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="usuario@minera.com"
+            />
+          </div>
+
+          <Button type="submit" size="lg" disabled={enviando} className="w-full">
+            {enviando ? (
+              <>
+                <Loader2
+                  size={16}
+                  strokeWidth={1.75}
+                  className="animate-spin"
+                  aria-hidden="true"
                 />
-              </div>
+                Enviando…
+              </>
+            ) : (
+              <>
+                <Mail size={16} strokeWidth={1.75} aria-hidden="true" />
+                Enviar enlace
+              </>
+            )}
+          </Button>
 
-              <Button type="submit" disabled={enviando} className="bg-[#0f2e5a]">
-                {enviando ? 'Enviando…' : 'Enviar enlace'}
-              </Button>
-
-              <Link
-                to="/login"
-                className="text-center text-sm text-blue-700 hover:underline"
-              >
-                Volver a iniciar sesión
-              </Link>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+          <Link
+            to="/login"
+            className="inline-flex items-center justify-center gap-1.5 pt-1 text-sm font-medium text-mining-800 hover:text-mining-950 hover:underline"
+          >
+            <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+            Volver a iniciar sesión
+          </Link>
+        </form>
+      )}
+    </AuthShell>
   );
 }

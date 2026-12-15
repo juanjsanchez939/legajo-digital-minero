@@ -39,7 +39,7 @@ describe('Enterprise UI Components', () => {
 
     const svgs = container.querySelectorAll('svg');
     expect(svgs.length).toBe(casos.length);
-    expect(container.textContent).not.toMatch(/[🟢🟡🟠🔴]/);
+    expect(container.textContent).not.toMatch(/[🟢🟡🟠🔴]/u);
   });
 
   it('ConfirmDialog dispara onConfirm, cierra al cancelar y deshabilita botones en loading', async () => {
