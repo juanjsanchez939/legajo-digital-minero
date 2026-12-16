@@ -30,7 +30,7 @@ export function AdminLayout() {
 
   async function cerrarSesion() {
     await logout();
-    navigate('/login', { replace: true });
+    navigate('/admin/login', { replace: true });
   }
 
   return (

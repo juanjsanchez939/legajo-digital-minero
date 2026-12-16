@@ -1,25 +1,45 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, LogIn, ScanLine } from 'lucide-react';
+import {
+  Building2,
+  Eye,
+  EyeOff,
+  Loader2,
+  LogIn,
+  ScanLine,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import type { Usuario } from '@/types';
+
+function leerRolGuardado(): Usuario['rol'] | null {
+  try {
+    const raw = localStorage.getItem('usuario');
+    if (!raw) return null;
+    return (JSON.parse(raw) as Usuario).rol ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export default function Login() {
-  const { login, error } = useAuth();
+  const { login, logout, error } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const [esCuentaRrhh, setEsCuentaRrhh] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setErrorLocal(null);
+    setEsCuentaRrhh(false);
 
     if (!email.trim()) {
       setErrorLocal('Ingresá tu correo electrónico.');
@@ -36,10 +56,22 @@ export default function Login() {
 
     setEnviando(true);
     const ok = await login(email.trim(), contrasena);
-    setEnviando(false);
     if (ok) {
+      const rol = leerRolGuardado();
+      if (rol === 'ADMINISTRADOR') {
+        await logout();
+        setEnviando(false);
+        setEsCuentaRrhh(true);
+        setErrorLocal(
+          'Esta cuenta pertenece a RRHH. Ingresá desde el acceso de Recursos Humanos.'
+        );
+        return;
+      }
+      setEnviando(false);
       navigate('/', { replace: true });
+      return;
     }
+    setEnviando(false);
   }
 
   const mensajeError = errorLocal ?? error;
@@ -47,24 +79,43 @@ export default function Login() {
 
   return (
     <AuthShell
+      variant="trabajador"
       title="Iniciar sesión"
       subtitle="Ingresá a tu legajo digital con tu correo y contraseña."
       footer={
-        <div className="rounded-xl border border-border bg-card/80 px-4 py-3 text-center">
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/80 px-4 py-3 text-center text-sm sm:flex-row sm:items-center sm:justify-between">
+          <Link
+            to="/admin/login"
+            className="inline-flex items-center justify-center gap-1.5 font-medium text-mining-800 transition-colors hover:text-mining-950 hover:underline"
+          >
+            <Building2 size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span>Acceso RRHH</span>
+          </Link>
+          <span className="hidden text-border sm:inline" aria-hidden="true">
+            |
+          </span>
           <Link
             to="/garita"
-            className="inline-flex items-center gap-2 text-sm font-medium text-mining-800 transition-colors hover:text-mining-950 hover:underline"
+            className="inline-flex items-center justify-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline"
           >
-            <ScanLine size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>¿Control de garita? Verificar trabajador por DNI</span>
+            <ScanLine size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span>Control de garita</span>
           </Link>
         </div>
       }
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {mensajeError && (
-          <AlertBanner variant={esBloqueo ? 'warning' : 'error'}>
-            {mensajeError}
+          <AlertBanner variant={esBloqueo || esCuentaRrhh ? 'warning' : 'error'}>
+            <p>{mensajeError}</p>
+            {esCuentaRrhh && (
+              <Link
+                to="/admin/login"
+                className="mt-1.5 inline-block font-semibold text-mining-900 underline"
+              >
+                Ir al acceso de RRHH
+              </Link>
+            )}
           </AlertBanner>
         )}
 

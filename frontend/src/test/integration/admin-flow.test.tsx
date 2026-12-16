@@ -94,9 +94,10 @@ function json(data: unknown, status = 200) {
   });
 }
 
-function mockApi() {
+function mockApi(authResponse: AuthResponse = authAdmin) {
   globalThis.fetch = vi.fn().mockImplementation((url: string) => {
-    if (url.includes('/api/auth/login')) return json(authAdmin);
+    if (url.includes('/api/auth/login')) return json(authResponse);
+    if (url.includes('/api/auth/logout')) return json(undefined, 204);
     if (url.includes('/api/admin/trabajadores')) return json(padron);
     if (url.includes('/api/admin/tipos-documento')) return json([]);
     if (url.includes('/api/admin/backups')) return json([]);
@@ -132,8 +133,29 @@ describe('Integración: panel RRHH y roles', () => {
     });
   });
 
-  it('login como admin lleva al panel de RRHH con el padrón', async () => {
+  it('login como admin en /admin/login lleva al panel de RRHH con el padrón', async () => {
     mockApi();
+    const user = userEvent.setup();
+    renderApp('/admin/login');
+
+    await user.type(
+      await screen.findByLabelText(/correo electrónico/i),
+      'rrhh@test.com'
+    );
+    await user.type(screen.getByLabelText(/^contraseña$/i), 'password1');
+    await user.click(
+      screen.getByRole('button', { name: /ingresar al panel rrhh/i })
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /panel de rrhh/i }, { timeout: 4000 })
+    ).toBeDefined();
+    expect(await screen.findByText('Juan Perez')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Backups' })).toBeDefined();
+  });
+
+  it('admin intentando entrar por /login (empleados) es rechazado y derivado a /admin/login', async () => {
+    mockApi(authAdmin);
     const user = userEvent.setup();
     renderApp('/login');
 
@@ -142,10 +164,32 @@ describe('Integración: panel RRHH y roles', () => {
     await user.click(screen.getByRole('button', { name: /iniciar sesión/i }));
 
     expect(
-      await screen.findByRole('heading', { name: /panel de rrhh/i }, { timeout: 4000 })
+      await screen.findByText(/esta cuenta pertenece a rrhh/i)
     ).toBeDefined();
-    expect(await screen.findByText('Juan Perez')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Backups' })).toBeDefined();
+    expect(localStorage.getItem('accessToken')).toBeNull();
+  });
+
+  it('trabajador intentando entrar por /admin/login (RRHH) es rechazado y derivado a /login', async () => {
+    mockApi({
+      ...authAdmin,
+      usuario: trabajador,
+    });
+    const user = userEvent.setup();
+    renderApp('/admin/login');
+
+    await user.type(
+      await screen.findByLabelText(/correo electrónico/i),
+      'juan@test.com'
+    );
+    await user.type(screen.getByLabelText(/^contraseña$/i), 'password1');
+    await user.click(
+      screen.getByRole('button', { name: /ingresar al panel rrhh/i })
+    );
+
+    expect(
+      await screen.findByText(/esta cuenta pertenece a un trabajador/i)
+    ).toBeDefined();
+    expect(localStorage.getItem('accessToken')).toBeNull();
   });
 
   it('admin en /dashboard es redirigido a /admin', async () => {
@@ -172,13 +216,13 @@ describe('Integración: panel RRHH y roles', () => {
     ).toBeDefined();
   });
 
-  it('sin sesión en /admin redirige a /login', async () => {
+  it('sin sesión en /admin redirige a /admin/login', async () => {
     mockApi();
 
     renderApp('/admin');
 
     expect(
-      await screen.findByText(/ingresá a tu legajo digital/i)
+      await screen.findByRole('heading', { name: /acceso rrhh/i })
     ).toBeDefined();
   });
 });

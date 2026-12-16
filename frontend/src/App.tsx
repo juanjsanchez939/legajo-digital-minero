@@ -18,6 +18,7 @@ import Verificacion from './pages/garita/Verificacion';
 const Registro = lazy(() => import('./pages/Registro'));
 const RecuperarContrasena = lazy(() => import('./pages/RecuperarContrasena'));
 const QR = lazy(() => import('./pages/QR'));
+const LoginRrhh = lazy(() => import('./pages/admin/LoginRrhh'));
 const PanelRrhh = lazy(() => import('./pages/admin/PanelRrhh'));
 const LegajoDetalle = lazy(() => import('./pages/admin/LegajoDetalle'));
 const TiposDocumento = lazy(() => import('./pages/admin/TiposDocumento'));
@@ -40,6 +41,7 @@ function App() {
         <Routes>
           {/* Rutas públicas */}
           <Route path="/login" element={<Login />} />
+          <Route path="/admin/login" element={<LoginRrhh />} />
           <Route path="/registro" element={<Registro />} />
           <Route path="/recuperar" element={<RecuperarContrasena />} />
           <Route path="/verificacion/:qrToken" element={<Verificacion />} />

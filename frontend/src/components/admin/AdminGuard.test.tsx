@@ -38,7 +38,7 @@ function renderGuard() {
               </AdminGuard>
             }
           />
-          <Route path="/login" element={<div>página de login</div>} />
+          <Route path="/admin/login" element={<div>página de login rrhh</div>} />
           <Route path="/dashboard" element={<div>página dashboard</div>} />
         </Routes>
       </AuthProvider>
@@ -69,9 +69,9 @@ describe('AdminGuard', () => {
     expect(screen.getByText('página dashboard')).toBeDefined();
   });
 
-  it('sin sesión: redirige a /login', () => {
+  it('sin sesión: redirige a /admin/login', () => {
     renderGuard();
 
-    expect(screen.getByText('página de login')).toBeDefined();
+    expect(screen.getByText('página de login rrhh')).toBeDefined();
   });
 });

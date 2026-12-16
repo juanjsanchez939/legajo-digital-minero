@@ -11,7 +11,7 @@ export function AdminGuard({ children }: AdminGuardProps) {
   const { isAuthenticated, usuario } = useAuth();
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
   if (usuario?.rol !== 'ADMINISTRADOR') {
     return <Navigate to="/dashboard" replace />;

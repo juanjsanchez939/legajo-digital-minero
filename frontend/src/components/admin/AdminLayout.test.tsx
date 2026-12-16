@@ -28,7 +28,7 @@ function renderLayout() {
           </Route>
           <Route path="/admin/tipos" element={<div>contenido tipos</div>} />
           <Route path="/admin/backups" element={<div>contenido backups</div>} />
-          <Route path="/login" element={<div>página de login</div>} />
+          <Route path="/admin/login" element={<div>página de login rrhh</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>
@@ -69,7 +69,9 @@ describe('AdminLayout', () => {
     renderLayout();
     await user.click(screen.getByRole('button', { name: /cerrar sesión/i }));
 
-    await waitFor(() => expect(screen.getByText('página de login')).toBeDefined());
+    await waitFor(() =>
+      expect(screen.getByText('página de login rrhh')).toBeDefined()
+    );
     expect(globalThis.fetch).toHaveBeenCalledWith(
       '/api/auth/logout',
       expect.anything()
