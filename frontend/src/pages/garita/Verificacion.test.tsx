@@ -162,4 +162,16 @@ describe('Búsqueda por DNI (garita)', () => {
 
     expect(await screen.findByText(/no se encontró/i)).toBeDefined();
   });
+
+  it('botón Escanear QR abre el modal del escáner con opción de leer desde imagen', async () => {
+    const user = userEvent.setup();
+    renderBusqueda();
+
+    await user.click(screen.getByRole('button', { name: /escanear qr/i }));
+
+    expect(
+      await screen.findByRole('dialog', { name: /escáner de código qr/i })
+    ).toBeDefined();
+    expect(screen.getByText(/leer desde imagen/i)).toBeDefined();
+  });
 });

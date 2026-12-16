@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ScanLine, ShieldCheck } from 'lucide-react';
+import { QrCode, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
 import {
   CredencialVerificacion,
   mapearErrorVerificacion,
 } from '@/components/garita/CredencialVerificacion';
+import { RelojVivo } from '@/components/layout/RelojVivo';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { VerificacionResponse } from '@/types';
@@ -37,31 +38,38 @@ export default function Verificacion() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white">
+      <header className="bg-console-grid border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white shadow-sm">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className="flex size-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-blue-100"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-mining-700/45 text-blue-100"
               aria-hidden="true"
             >
               <ShieldCheck size={19} strokeWidth={1.75} />
             </div>
-            <div>
-              <h1 className="text-sm font-bold leading-tight text-white">
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold leading-tight text-white">
                 Legajo Minero — Verificación
               </h1>
-              <p className="text-xs text-blue-200/80">
+              <p className="truncate text-xs text-blue-200/80">
                 Credencial pública de acreditación
               </p>
             </div>
           </div>
-          <Link
-            to="/garita"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
-          >
-            <ScanLine size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Buscar por DNI</span>
-          </Link>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <RelojVivo
+              conPulso
+              className="hidden rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-xs font-medium text-blue-50 sm:inline-flex"
+            />
+            <Link
+              to="/garita"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+            >
+              <QrCode size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>Escanear / DNI</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -91,8 +99,8 @@ export default function Verificacion() {
                 to="/garita"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-mining-800 hover:text-mining-950 hover:underline"
               >
-                <ScanLine size={15} strokeWidth={1.75} aria-hidden="true" />
-                Intentar verificación por DNI
+                <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
+                Ir al control de garita
               </Link>
             </div>
           </div>

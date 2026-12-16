@@ -1,25 +1,42 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, LogIn, ScanLine, Search, ShieldCheck } from 'lucide-react';
+import {
+  Camera,
+  Loader2,
+  LogIn,
+  QrCode,
+  RotateCcw,
+  ScanLine,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
 import {
   CredencialVerificacion,
   mapearErrorVerificacion,
 } from '@/components/garita/CredencialVerificacion';
+import { RelojVivo } from '@/components/layout/RelojVivo';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { VerificacionResponse } from '@/types';
 
+const ModalEscanerQr = lazy(() =>
+  import('@/components/garita/ModalEscanerQr').then((m) => ({
+    default: m.ModalEscanerQr,
+  }))
+);
+
 export default function BusquedaDni() {
   const [dni, setDni] = useState('');
   const [resultado, setResultado] = useState<VerificacionResponse | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [escanerAbierto, setEscanerAbierto] = useState(false);
 
-  async function buscar(event: FormEvent) {
+  async function buscarPorDni(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setResultado(null);
@@ -42,106 +59,177 @@ export default function BusquedaDni() {
     }
   }
 
+  async function verificarPorQrToken(qrToken: string) {
+    setEscanerAbierto(false);
+    setError(null);
+    setResultado(null);
+    setBuscando(true);
+    try {
+      const data = await apiFetch<VerificacionResponse>(
+        `/api/verificacion/qr/${encodeURIComponent(qrToken)}`
+      );
+      setResultado(data);
+    } catch (e) {
+      setError(mapearErrorVerificacion(e));
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  function limpiarConsulta() {
+    setResultado(null);
+    setError(null);
+    setDni('');
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white">
+      {/* Cabecera institucional de Garita con reloj vivo de San Juan */}
+      <header className="bg-console-grid border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white shadow-sm">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className="flex size-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-blue-100"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-mining-700/45 text-blue-100"
               aria-hidden="true"
             >
               <ShieldCheck size={19} strokeWidth={1.75} />
             </div>
-            <div>
-              <p className="text-sm font-bold leading-tight text-white">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold leading-tight text-white">
                 Legajo Minero
               </p>
-              <p className="text-xs text-blue-200/80">Control de Garita</p>
+              <p className="truncate text-xs text-blue-200/80">
+                Control de Garita · San Juan
+              </p>
             </div>
           </div>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
-          >
-            <LogIn size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Acceso personal</span>
-          </Link>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <RelojVivo
+              conPulso
+              className="hidden rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-xs font-medium text-blue-50 sm:inline-flex"
+            />
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+            >
+              <LogIn size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>Acceso personal</span>
+            </Link>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:py-10">
-        <div className="mb-5 flex items-start gap-3">
-          <div
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-mining-100 bg-mining-50 text-mining-900"
-            aria-hidden="true"
-          >
-            <ScanLine size={20} strokeWidth={1.75} />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Verificación por DNI
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Búsqueda de contingencia para el control de ingreso en garita.
-            </p>
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:py-8">
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-mining-100 bg-mining-50 text-mining-900"
+              aria-hidden="true"
+            >
+              <ScanLine size={20} strokeWidth={1.75} />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                Control de ingreso en garita
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                Escaneá el código QR del operario o buscá por DNI en contingencia.
+              </p>
+            </div>
           </div>
         </div>
 
-        <form
-          onSubmit={buscar}
-          className="rounded-2xl border border-border bg-card p-5 shadow-xs"
-          noValidate
-        >
-          <div className="flex flex-col gap-2">
-            <label htmlFor="dni" className="text-sm font-semibold text-foreground">
-              DNI
-            </label>
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              <Input
-                id="dni"
-                inputMode="numeric"
-                maxLength={8}
-                placeholder="30123456"
-                value={dni}
-                onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
-                className="h-12 font-mono text-lg tracking-wider tabular-nums md:h-12 md:text-lg"
-              />
+        {/* Tarjeta dual: Escáner QR protagonista + Búsqueda manual por DNI */}
+        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          {/* Bloque principal: Escanear QR */}
+          <div className="bg-console-grid bg-mining-950 p-5 text-white">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <div
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-300"
+                  aria-hidden="true"
+                >
+                  <QrCode size={22} strokeWidth={1.75} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    Verificación rápida por QR
+                  </p>
+                  <p className="text-xs text-blue-200/80">
+                    Abrí la cámara para leer la credencial digital
+                  </p>
+                </div>
+              </div>
+
               <Button
-                type="submit"
+                type="button"
                 size="lg"
                 disabled={buscando}
-                className="h-12 shrink-0 px-6"
+                onClick={() => setEscanerAbierto(true)}
+                className="h-12 shrink-0 bg-emerald-600 px-5 text-sm font-semibold text-white shadow-md hover:bg-emerald-500"
               >
-                {buscando ? (
-                  <>
-                    <Loader2
-                      size={17}
-                      strokeWidth={1.75}
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                    Buscando…
-                  </>
-                ) : (
-                  <>
-                    <Search size={17} strokeWidth={1.75} aria-hidden="true" />
-                    Verificar
-                  </>
-                )}
+                <Camera size={18} strokeWidth={1.75} aria-hidden="true" />
+                <span>Escanear QR</span>
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Ingresá el número de documento sin puntos ni espacios.
-            </p>
           </div>
 
-          {error && (
-            <AlertBanner variant="error" className="mt-4">
-              {error}
-            </AlertBanner>
-          )}
-        </form>
+          {/* Bloque alternativo: Búsqueda por DNI */}
+          <form onSubmit={buscarPorDni} className="p-5" noValidate>
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="dni"
+                className="text-sm font-semibold text-foreground"
+              >
+                DNI
+              </label>
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <Input
+                  id="dni"
+                  inputMode="numeric"
+                  maxLength={8}
+                  placeholder="30123456"
+                  value={dni}
+                  onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
+                  className="h-12 font-mono text-lg tracking-wider tabular-nums md:h-12 md:text-lg"
+                />
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={buscando}
+                  className="h-12 shrink-0 px-6"
+                >
+                  {buscando ? (
+                    <>
+                      <Loader2
+                        size={17}
+                        strokeWidth={1.75}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                      Buscando…
+                    </>
+                  ) : (
+                    <>
+                      <Search size={17} strokeWidth={1.75} aria-hidden="true" />
+                      Verificar
+                    </>
+                  )}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Ingresá el número de documento sin puntos ni espacios.
+              </p>
+            </div>
+
+            {error && (
+              <AlertBanner variant="error" className="mt-4">
+                {error}
+              </AlertBanner>
+            )}
+          </form>
+        </section>
 
         {buscando && (
           <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs">
@@ -158,11 +246,45 @@ export default function BusquedaDni() {
         )}
 
         {resultado && (
-          <div className="mt-5">
+          <div className="mt-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Resultado de verificación
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEscanerAbierto(true)}
+                >
+                  <Camera size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Escanear otro</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={limpiarConsulta}
+                >
+                  <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Limpiar</span>
+                </Button>
+              </div>
+            </div>
             <CredencialVerificacion resultado={resultado} />
           </div>
         )}
       </main>
+
+      {escanerAbierto && (
+        <Suspense fallback={null}>
+          <ModalEscanerQr
+            onCerrar={() => setEscanerAbierto(false)}
+            onDetectado={(token) => void verificarPorQrToken(token)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
