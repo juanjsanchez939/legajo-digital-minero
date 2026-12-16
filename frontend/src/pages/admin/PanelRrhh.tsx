@@ -206,42 +206,44 @@ export default function PanelRrhh() {
         />
 
         {data ? (
-          <TarjetasPadron metricas={data.metricas} />
+          <TarjetasPadron
+            metricas={data.metricas}
+            filtroActivo={filtroRapido}
+            onSeleccionarFiltro={(f) => elegirFiltro(f)}
+          />
         ) : (
           loading && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Skeleton className="h-24 rounded-xl" />
-              <Skeleton className="h-24 rounded-xl" />
-              <Skeleton className="h-24 rounded-xl" />
-              <Skeleton className="h-24 rounded-xl" />
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[410px_1fr]">
+              <Skeleton className="h-44 rounded-2xl" />
+              <div className="grid grid-cols-2 gap-3">
+                <Skeleton className="h-20 rounded-2xl" />
+                <Skeleton className="h-20 rounded-2xl" />
+                <Skeleton className="h-20 rounded-2xl" />
+                <Skeleton className="h-20 rounded-2xl" />
+              </div>
             </div>
           )
         )}
 
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="buscar-padron"
-              className="text-xs font-semibold text-muted-foreground"
-            >
+        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs xl:flex-row xl:items-center">
+          <div className="relative flex-1">
+            <label htmlFor="buscar-padron" className="sr-only">
               Buscar
             </label>
-            <div className="relative">
-              <Search
-                size={16}
-                strokeWidth={1.75}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                id="buscar-padron"
-                type="search"
-                placeholder="DNI, nombre o especialidad"
-                value={busquedaInput}
-                onChange={(e) => setBusquedaInput(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+            <Search
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id="buscar-padron"
+              type="search"
+              placeholder="Buscar por DNI, nombre o especialidad…"
+              value={busquedaInput}
+              onChange={(e) => setBusquedaInput(e.target.value)}
+              className="bg-background pl-9"
+            />
           </div>
 
           <div
@@ -256,10 +258,10 @@ export default function PanelRrhh() {
                 onClick={() => elegirFiltro(filtro.id)}
                 aria-pressed={filtroRapido === filtro.id}
                 className={cn(
-                  'cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
                   filtroRapido === filtro.id
-                    ? 'border-mining-900 bg-mining-900 text-white'
-                    : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
+                    ? 'border-mining-900 bg-mining-900 text-white shadow-2xs'
+                    : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
                 {filtro.etiqueta}

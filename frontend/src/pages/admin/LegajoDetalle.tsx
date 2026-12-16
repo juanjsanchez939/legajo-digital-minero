@@ -197,87 +197,119 @@ export default function LegajoDetalle() {
         <AlertBanner variant="success">{mensajeExito}</AlertBanner>
       )}
 
-      {/* Cabecera 360° del trabajador */}
-      <section
-        data-testid="detalle-trabajador"
-        className="rounded-2xl border border-border bg-card p-5 shadow-xs"
-      >
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-mining-900 text-lg font-bold text-white">
-              {iniciales(detalle.nombreCompleto)}
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+      {/* Layout 360° asimétrico en escritorio: ficha sticky a la izquierda + auditoría a la derecha */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[330px_1fr] lg:items-start">
+        <aside
+          data-testid="detalle-trabajador"
+          className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:sticky lg:top-6"
+        >
+          <div className="bg-console-grid bg-mining-950 p-5 text-white">
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-lg font-bold text-white">
+                {iniciales(detalle.nombreCompleto)}
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate text-lg font-bold leading-tight tracking-tight text-white">
                   {detalle.nombreCompleto}
                 </h1>
-                <MarcaSemaforo semaforo={detalle.semaforo} />
-                <StatusBadge
-                  status={detalle.activo ? 'ACTIVO' : 'INACTIVO'}
-                  label={detalle.activo ? 'Activo' : 'Baja'}
-                  size="sm"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                <span className="font-mono font-medium tabular-nums">
+                <p className="mt-0.5 font-mono text-xs text-blue-200 tabular-nums">
                   DNI: {detalle.dni}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Mail size={13} strokeWidth={1.75} aria-hidden="true" />
-                  {detalle.email}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Phone size={13} strokeWidth={1.75} aria-hidden="true" />
-                  {detalle.telefono}
-                </span>
-                {detalle.especialidad && <span>· {detalle.especialidad}</span>}
+                </p>
               </div>
+            </div>
 
-              {detalle.motivo && (
-                <p className="pt-1 text-xs font-medium text-signal-amber">
-                  {detalle.motivo}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <MarcaSemaforo semaforo={detalle.semaforo} />
+              <StatusBadge
+                status={detalle.activo ? 'ACTIVO' : 'INACTIVO'}
+                label={detalle.activo ? 'Activo' : 'Baja'}
+                size="sm"
+              />
+            </div>
+
+            {detalle.motivo && (
+              <p className="mt-3 rounded-lg bg-white/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+                {detalle.motivo}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-4 p-5">
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p className="flex items-center gap-2 truncate">
+                <Mail size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-mining-800" />
+                <span className="truncate">{detalle.email}</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <Phone size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-mining-800" />
+                <span className="font-mono text-xs tabular-nums">{detalle.telefono}</span>
+              </p>
+              {detalle.especialidad && (
+                <p className="rounded-lg bg-muted/60 px-2.5 py-1.5 text-xs font-medium text-foreground">
+                  {detalle.especialidad}
                 </p>
               )}
             </div>
-          </div>
 
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className={
-                detalle.activo
-                  ? 'border-signal-red-border text-signal-red hover:bg-signal-red-soft hover:text-signal-red'
-                  : 'border-signal-green-border text-signal-green hover:bg-signal-green-soft hover:text-signal-green'
-              }
-              onClick={() => setConfirmarEstado(true)}
-            >
-              {detalle.activo ? (
-                <>
-                  <UserX size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Dar de baja</span>
-                </>
-              ) : (
-                <>
-                  <UserCheck size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Reactivar</span>
-                </>
-              )}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setModalNotificar(true)}
-            >
-              <Bell size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Enviar notificación</span>
-            </Button>
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/30 p-2.5 text-center">
+              <div>
+                <p className="font-mono text-base font-bold text-signal-green tabular-nums">
+                  {detalle.contadores.vigentes}
+                </p>
+                <p className="text-[10px] font-medium text-muted-foreground">Vigentes</p>
+              </div>
+              <div>
+                <p className="font-mono text-base font-bold text-signal-amber tabular-nums">
+                  {detalle.contadores.pendientes + detalle.contadores.proximos}
+                </p>
+                <p className="text-[10px] font-medium text-muted-foreground">Atención</p>
+              </div>
+              <div>
+                <p className="font-mono text-base font-bold text-signal-red tabular-nums">
+                  {detalle.contadores.vencidos + detalle.contadores.faltantes}
+                </p>
+                <p className="text-[10px] font-medium text-muted-foreground">Críticos</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-1">
+              <Button
+                type="button"
+                size="sm"
+                className="w-full"
+                onClick={() => setModalNotificar(true)}
+              >
+                <Bell size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Enviar notificación</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={
+                  detalle.activo
+                    ? 'w-full border-signal-red-border text-signal-red hover:bg-signal-red-soft hover:text-signal-red'
+                    : 'w-full border-signal-green-border text-signal-green hover:bg-signal-green-soft hover:text-signal-green'
+                }
+                onClick={() => setConfirmarEstado(true)}
+              >
+                {detalle.activo ? (
+                  <>
+                    <UserX size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Dar de baja</span>
+                  </>
+                ) : (
+                  <>
+                    <UserCheck size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Reactivar</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-        </div>
-      </section>
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-5">
 
       {/* Documentos cargados */}
       <Card data-testid="documentos-cargados">
@@ -514,6 +546,8 @@ export default function LegajoDetalle() {
           )}
         </CardContent>
       </Card>
+        </div>
+      </div>
 
       <ConfirmDialog
         open={confirmarEstado}

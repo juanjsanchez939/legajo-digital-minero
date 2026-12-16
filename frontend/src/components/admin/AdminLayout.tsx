@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEscapeClose } from '@/hooks/useEscapeClose';
+import { RelojVivo } from '@/components/layout/RelojVivo';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
@@ -39,7 +40,7 @@ export function AdminLayout() {
         <div
           aria-hidden="true"
           onClick={() => setMenuAbierto(false)}
-          className="fixed inset-0 z-30 bg-mining-950/40 backdrop-blur-xs lg:hidden print:hidden"
+          className="fixed inset-0 z-30 bg-mining-950/45 backdrop-blur-xs lg:hidden print:hidden"
         />
       )}
 
@@ -48,23 +49,25 @@ export function AdminLayout() {
         id="admin-sidebar"
         aria-label="Navegación de RRHH"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-white/10 bg-mining-950 text-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 print:hidden',
+          'bg-console-grid fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-white/10 bg-mining-950 text-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 print:hidden',
           menuAbierto ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-blue-100"
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-mining-700/45 text-blue-100 shadow-xs"
               aria-hidden="true"
             >
-              <ShieldCheck size={19} strokeWidth={1.75} />
+              <ShieldCheck size={20} strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold leading-tight tracking-tight text-white">
                 Legajo Minero
               </p>
-              <p className="truncate text-xs text-blue-200/80">Panel RRHH</p>
+              <p className="truncate text-[11px] font-medium text-blue-200/80">
+                Panel RRHH · San Juan
+              </p>
             </div>
           </div>
           <button
@@ -77,6 +80,19 @@ export function AdminLayout() {
           </button>
         </div>
 
+        {/* Reloj operativo en vivo (hora oficial San Juan) */}
+        <div className="px-3 pt-3">
+          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+            <RelojVivo
+              conPulso
+              className="font-mono text-xs font-medium text-blue-100"
+            />
+            <span className="text-[10px] font-semibold tracking-wide text-emerald-300 uppercase">
+              SJ · Vivo
+            </span>
+          </div>
+        </div>
+
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {NAV_ITEMS.map(({ to, label, icon: Icono, end }) => (
             <NavLink
@@ -86,10 +102,10 @@ export function AdminLayout() {
               onClick={() => setMenuAbierto(false)}
               className={({ isActive }) =>
                 cn(
-                  'group relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                  'group relative flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-white/60',
                   isActive
-                    ? 'bg-white/15 text-white shadow-2xs'
-                    : 'text-blue-100/80 hover:bg-white/8 hover:text-white'
+                    ? 'border-blue-400/30 bg-mining-600/25 text-white shadow-xs'
+                    : 'border-transparent text-blue-100/80 hover:bg-white/8 hover:text-white'
                 )
               }
             >
@@ -98,14 +114,17 @@ export function AdminLayout() {
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-blue-300"
+                      className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-blue-400"
                     />
                   )}
                   <Icono
                     size={18}
                     strokeWidth={1.75}
                     aria-hidden="true"
-                    className="shrink-0"
+                    className={cn(
+                      'shrink-0 transition-transform duration-150 group-hover:scale-105',
+                      isActive ? 'text-blue-200' : 'text-blue-200/70'
+                    )}
                   />
                   <span>{label}</span>
                 </>
@@ -118,17 +137,22 @@ export function AdminLayout() {
           <Link
             to="/garita"
             onClick={() => setMenuAbierto(false)}
-            className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-blue-100/80 transition-colors outline-none hover:bg-white/8 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+            className="group flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm font-medium text-blue-100/80 transition-all duration-150 outline-none hover:bg-white/8 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <ScanLine size={18} strokeWidth={1.75} aria-hidden="true" />
+            <ScanLine
+              size={18}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="text-blue-200/70 transition-transform duration-150 group-hover:scale-105"
+            />
             <span>Verificador Garita</span>
           </Link>
         </nav>
 
         <div className="border-t border-white/10 p-3">
           {usuario && (
-            <div className="mb-2.5 rounded-lg bg-white/5 px-3 py-2">
-              <p className="truncate text-sm font-medium text-white">
+            <div className="mb-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+              <p className="truncate text-sm font-semibold text-white">
                 {usuario.nombreCompleto}
               </p>
               <p className="truncate text-xs text-blue-200/75">
@@ -139,7 +163,7 @@ export function AdminLayout() {
           <button
             type="button"
             onClick={() => void cerrarSesion()}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-[0.98]"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-white transition-all duration-150 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-[0.98]"
           >
             <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
             <span>Cerrar sesión</span>
@@ -149,7 +173,7 @@ export function AdminLayout() {
 
       {/* Contenedor derecho: topbar móvil + contenido principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card px-4 py-3 shadow-2xs lg:hidden print:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-4 py-3 shadow-2xs backdrop-blur-md lg:hidden print:hidden">
           <div className="flex items-center gap-3">
             <button
               type="button"
