@@ -33,6 +33,17 @@ public sealed class AdminTrabajadoresController : ControllerBase
         return Ok(await _padron.ListarTrabajadoresAsync(query, cancellationToken));
     }
 
+    [HttpPost("trabajadores")]
+    public async Task<IActionResult> CrearTrabajador(
+        [FromBody] CrearTrabajadorRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _usuarios.CrearTrabajadorAsync(request, cancellationToken);
+        return result.Data is not null
+            ? StatusCode(result.StatusCode, result.Data)
+            : Problem(statusCode: result.StatusCode, title: result.Title, detail: result.Error);
+    }
+
     [HttpGet("trabajadores/exportar-csv")]
     public async Task<IActionResult> ExportarCsv(
         [FromQuery] PadronQuery query,

@@ -257,4 +257,53 @@ describe('PanelRrhh (padrón)', () => {
     expect(seccion.textContent).toContain('Trabajador 120');
     expect(urls.filter((u) => u.includes('pageSize=100'))).toHaveLength(2);
   });
+
+  it('alta de trabajador por RRHH envía POST /api/admin/trabajadores y muestra la clave inicial', async () => {
+    const peticionesPost: Array<{ url: string; body: unknown }> = [];
+    globalThis.fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === 'POST' && url.endsWith('/api/admin/trabajadores')) {
+        const body = JSON.parse(init.body as string);
+        peticionesPost.push({ url, body });
+        return Promise.resolve({
+          ok: true,
+          status: 201,
+          json: () =>
+            Promise.resolve({
+              idUsuario: 99,
+              nombreCompleto: body.nombreCompleto,
+              dni: body.dni,
+              email: body.email,
+              rol: 'TRABAJADOR',
+              contrasenaInicial: 'TempMinera99!',
+            }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(padronResponse({ totalItems: 1, items: [trabajador(1)] })),
+      });
+    });
+
+    const user = userEvent.setup();
+    renderPanel();
+    await screen.findByTestId('fila-padron');
+
+    await user.click(screen.getByRole('button', { name: /nuevo trabajador/i }));
+    const dialogo = await screen.findByRole('dialog', { name: /alta de trabajador/i });
+
+    await user.type(dialogo.querySelector('#nuevo-trab-nombre')!, 'Pedro Gómez');
+    await user.type(dialogo.querySelector('#nuevo-trab-dni')!, '34567890');
+    await user.type(dialogo.querySelector('#nuevo-trab-telefono')!, '2645551122');
+    await user.type(dialogo.querySelector('#nuevo-trab-email')!, 'pedro@minera.com');
+    await user.click(screen.getByRole('button', { name: /crear trabajador/i }));
+
+    await waitFor(() => expect(peticionesPost).toHaveLength(1));
+    expect(peticionesPost[0]?.body).toMatchObject({
+      nombreCompleto: 'Pedro Gómez',
+      dni: '34567890',
+      email: 'pedro@minera.com',
+    });
+    expect(await screen.findByText('TempMinera99!')).toBeDefined();
+  });
 });

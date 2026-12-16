@@ -80,6 +80,70 @@ public sealed class AdminUsuarioService
             201);
     }
 
+    public async Task<AdminResult<TrabajadorCreadoResponse>> CrearTrabajadorAsync(
+        CrearTrabajadorRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var dni = request.Dni.Trim();
+
+        if (await _db.Usuarios.AnyAsync(
+                u => u.Email == email || u.Dni == dni,
+                cancellationToken))
+        {
+            return AdminResult<TrabajadorCreadoResponse>.Fail(
+                409,
+                "Ya existe una cuenta con ese DNI o correo electrónico.",
+                "Datos duplicados");
+        }
+
+        var contrasenaInicial = string.IsNullOrWhiteSpace(request.Contrasena)
+            ? TemporaryPasswordGenerator.Generate()
+            : request.Contrasena;
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var trabajador = new Usuario
+        {
+            NombreCompleto = request.NombreCompleto.Trim(),
+            Dni = dni,
+            Email = email,
+            Telefono = request.Telefono.Trim(),
+            Especialidad = string.IsNullOrWhiteSpace(request.Especialidad)
+                ? null
+                : request.Especialidad.Trim(),
+            Rol = RolUsuario.TRABAJADOR,
+            QrToken = Guid.NewGuid(),
+            FechaRegistro = now,
+            ConsentimientoDatosFecha = now,
+            Activo = true
+        };
+
+        trabajador.ContrasenaHash = _hasher.HashPassword(trabajador, contrasenaInicial);
+        _db.Usuarios.Add(trabajador);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            return AdminResult<TrabajadorCreadoResponse>.Fail(
+                409,
+                "Ya existe una cuenta con ese DNI o correo electrónico.",
+                "Datos duplicados");
+        }
+
+        return AdminResult<TrabajadorCreadoResponse>.Ok(
+            new TrabajadorCreadoResponse(
+                trabajador.IdUsuario,
+                trabajador.NombreCompleto,
+                trabajador.Dni,
+                trabajador.Email,
+                trabajador.Rol.ToString(),
+                contrasenaInicial),
+            201);
+    }
+
     public async Task<OperationResult> CambiarRolAsync(
         int idUsuario,
         int idAdmin,

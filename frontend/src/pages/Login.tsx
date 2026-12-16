@@ -196,14 +196,8 @@ export default function Login() {
           )}
         </Button>
 
-        <p className="pt-1 text-center text-sm text-muted-foreground">
-          ¿Todavía no tenés cuenta?{' '}
-          <Link
-            to="/registro"
-            className="font-semibold text-mining-800 hover:text-mining-950 hover:underline"
-          >
-            Crear cuenta
-          </Link>
+        <p className="pt-1 text-center text-xs text-muted-foreground">
+          ¿No tenés cuenta? Solicitá el alta a Recursos Humanos.
         </p>
       </form>
     </AuthShell>

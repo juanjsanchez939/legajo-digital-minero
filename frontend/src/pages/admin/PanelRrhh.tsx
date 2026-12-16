@@ -6,6 +6,7 @@ import {
   Loader2,
   Printer,
   Search,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { usePadron } from '@/hooks/usePadron';
@@ -16,6 +17,11 @@ import { descargarBlob } from '@/lib/descargas';
 import { cn, formatearFechaHora } from '@/lib/utils';
 import { TarjetasPadron } from '@/components/admin/TarjetasPadron';
 import { TablaPadron } from '@/components/admin/TablaPadron';
+import {
+  ModalNuevoTrabajador,
+  type DatosNuevoTrabajador,
+  type ResultadoNuevoTrabajador,
+} from '@/components/admin/ModalNuevoTrabajador';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,6 +74,7 @@ export default function PanelRrhh() {
   const [busqueda, setBusqueda] = useState('');
   const [page, setPage] = useState(1);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [modalNuevoAbierto, setModalNuevoAbierto] = useState(false);
   const [preparandoImpresion, setPreparandoImpresion] = useState(false);
   const [nominaImpresion, setNominaImpresion] = useState<{
     items: TrabajadorPadron[];
@@ -92,7 +99,29 @@ export default function PanelRrhh() {
     [page, busqueda, filtroRapido]
   );
 
-  const { data, loading, error } = usePadron(filtros);
+  const { data, loading, error, refetch } = usePadron(filtros);
+
+  async function crearTrabajador(
+    datos: DatosNuevoTrabajador
+  ): Promise<ResultadoNuevoTrabajador | null> {
+    setErrorAccion(null);
+    try {
+      const creado = await apiFetch<ResultadoNuevoTrabajador>(
+        '/api/admin/trabajadores',
+        {
+          method: 'POST',
+          body: JSON.stringify(datos),
+        }
+      );
+      await refetch();
+      return creado;
+    } catch (e) {
+      setErrorAccion(
+        e instanceof Error ? e.message : 'Error al dar de alta el trabajador'
+      );
+      return null;
+    }
+  }
 
   useEffect(() => {
     if (nominaImpresion) window.print();
@@ -172,6 +201,14 @@ export default function PanelRrhh() {
             <>
               <Button
                 type="button"
+                size="sm"
+                onClick={() => setModalNuevoAbierto(true)}
+              >
+                <UserPlus size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Nuevo trabajador</span>
+              </Button>
+              <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => void exportarCsv()}
@@ -181,6 +218,7 @@ export default function PanelRrhh() {
               </Button>
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
                 disabled={preparandoImpresion}
                 onClick={() => void imprimirNomina()}
@@ -359,6 +397,12 @@ export default function PanelRrhh() {
             </tbody>
           </table>
         </section>
+      )}
+      {modalNuevoAbierto && (
+        <ModalNuevoTrabajador
+          onCerrar={() => setModalNuevoAbierto(false)}
+          onCrear={crearTrabajador}
+        />
       )}
     </div>
   );

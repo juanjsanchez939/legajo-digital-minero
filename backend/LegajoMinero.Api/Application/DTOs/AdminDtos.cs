@@ -114,6 +114,40 @@ public sealed class CrearAdminRequest
 
 public sealed record AdminCreadoResponse(int IdUsuario, string Email, string Rol);
 
+public sealed class CrearTrabajadorRequest
+{
+    [Required]
+    [StringLength(100, MinimumLength = 3)]
+    public string NombreCompleto { get; set; } = string.Empty;
+
+    [Required]
+    [RegularExpression(@"^\d{7,8}$", ErrorMessage = "El DNI debe tener 7 u 8 dígitos.")]
+    public string Dni { get; set; } = string.Empty;
+
+    [Required]
+    [EmailAddress]
+    [StringLength(100)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(30, MinimumLength = 6)]
+    public string Telefono { get; set; } = string.Empty;
+
+    [StringLength(50)]
+    public string? Especialidad { get; set; }
+
+    [MinLength(8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
+    public string? Contrasena { get; set; }
+}
+
+public sealed record TrabajadorCreadoResponse(
+    int IdUsuario,
+    string NombreCompleto,
+    string Dni,
+    string Email,
+    string Rol,
+    string ContrasenaInicial);
+
 public sealed class CambiarRolRequest
 {
     [Required]
