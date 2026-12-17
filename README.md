@@ -13,6 +13,7 @@ un código QR dinámico, incluso sin señal en alta montaña.
 > `vite preview`, pendiente `docker compose` en el VPS) y prueba de rendimiento
 > RNF 03 (500 trabajadores / 2.000 documentos, 3 endpoints < 3 s).
 > Backend: 153 tests; Frontend: 167 tests.
+> Modernización UI en `main`: Etapas 1–3 integradas (Design System, Acceso/Garita y PWA del trabajador).
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
 
