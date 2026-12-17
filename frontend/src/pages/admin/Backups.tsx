@@ -1,10 +1,35 @@
 import { useState } from 'react';
+import {
+  CheckCircle2,
+  DatabaseBackup,
+  HardDrive,
+  Loader2,
+  Play,
+  XCircle,
+} from 'lucide-react';
 import { useBackups } from '@/hooks/useBackups';
 import { apiFetch } from '@/lib/apiClient';
 import { formatearFechaHora } from '@/lib/utils';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusBadge } from '@/components/ui/status-badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useToast } from '@/components/ui/toast';
 
 export default function Backups() {
   const { backups, loading, error, refetch } = useBackups();
+  const { toast } = useToast();
   const [ejecutando, setEjecutando] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
@@ -14,6 +39,11 @@ export default function Backups() {
     try {
       await apiFetch('/api/admin/backups/ejecutar', { method: 'POST' });
       await refetch();
+      toast({
+        title: 'Respaldo ejecutado',
+        description: 'La copia de seguridad se generó correctamente.',
+        variant: 'success',
+      });
     } catch (e) {
       setErrorAccion(
         e instanceof Error ? e.message : 'Error al ejecutar el respaldo'
@@ -23,75 +53,147 @@ export default function Backups() {
     }
   }
 
+  const exitosos = backups.filter((b) => b.exitoso).length;
+  const fallidos = backups.length - exitosos;
+
   return (
-    <div>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-[#0f2e5a]">Backups y auditoría</h1>
-        <button
-          type="button"
-          disabled={ejecutando}
-          onClick={() => void ejecutarRespaldo()}
-          className="rounded-md bg-[#0f2e5a] px-3 py-2 text-xs font-medium text-white hover:bg-[#164082] disabled:opacity-50"
-        >
-          {ejecutando ? 'Ejecutando…' : 'Ejecutar respaldo manual'}
-        </button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        icon={DatabaseBackup}
+        title="Backups y auditoría"
+        subtitle="Copias de seguridad de la base de datos y registro histórico de ejecución."
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            disabled={ejecutando}
+            onClick={() => void ejecutarRespaldo()}
+          >
+            {ejecutando ? (
+              <Loader2
+                size={15}
+                strokeWidth={1.75}
+                className="animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <Play size={15} strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>
+              {ejecutando ? 'Ejecutando…' : 'Ejecutar respaldo manual'}
+            </span>
+          </Button>
+        }
+      />
 
       {(errorAccion ?? error) && (
-        <div role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {errorAccion ?? error}
+        <AlertBanner variant="error">{errorAccion ?? error}</AlertBanner>
+      )}
+
+      {backups.length > 0 && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-2xs">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Total de respaldos
+              </p>
+              <p className="mt-1 text-2xl font-bold text-foreground tabular-nums">
+                {backups.length}
+              </p>
+            </div>
+            <div
+              className="flex size-9 items-center justify-center rounded-lg bg-mining-50 text-mining-900"
+              aria-hidden="true"
+            >
+              <HardDrive size={18} strokeWidth={1.75} />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-2xs">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Exitosos
+              </p>
+              <p className="mt-1 text-2xl font-bold text-signal-green tabular-nums">
+                {exitosos}
+              </p>
+            </div>
+            <div
+              className="flex size-9 items-center justify-center rounded-lg bg-signal-green-soft text-signal-green"
+              aria-hidden="true"
+            >
+              <CheckCircle2 size={18} strokeWidth={1.75} />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-2xs">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Fallidos
+              </p>
+              <p className="mt-1 text-2xl font-bold text-signal-red tabular-nums">
+                {fallidos}
+              </p>
+            </div>
+            <div
+              className="flex size-9 items-center justify-center rounded-lg bg-signal-red-soft text-signal-red"
+              aria-hidden="true"
+            >
+              <XCircle size={18} strokeWidth={1.75} />
+            </div>
+          </div>
         </div>
       )}
 
       {loading && backups.length === 0 ? (
-        <p className="p-6 text-center text-sm text-slate-500">Cargando…</p>
-      ) : backups.length === 0 ? (
-        <p className="mt-4 rounded-lg bg-white p-6 text-center text-sm text-slate-500 shadow">
-          No hay respaldos registrados.
-        </p>
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-lg bg-white shadow">
-          <table data-testid="tabla-backups" className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
-              <tr>
-                <th className="px-3 py-2">Fecha</th>
-                <th className="px-3 py-2">Tamaño</th>
-                <th className="px-3 py-2">Tipo</th>
-                <th className="px-3 py-2">Resultado</th>
-                <th className="px-3 py-2">Archivo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {backups.map((respaldo) => (
-                <tr
-                  key={respaldo.idBackup}
-                  data-testid="fila-backup"
-                  className="border-b border-slate-100 last:border-0"
-                >
-                  <td className="px-3 py-2 text-xs">
-                    {formatearFechaHora(respaldo.fechaBackup)}
-                  </td>
-                  <td className="px-3 py-2">{respaldo.tamanoMb} MB</td>
-                  <td className="px-3 py-2 text-xs">{respaldo.tipoBackup}</td>
-                  <td className="px-3 py-2">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        respaldo.exitoso
-                          ? 'bg-green-100 text-green-700'
-                          : 'bg-red-100 text-red-700'
-                      }`}
-                    >
-                      {respaldo.exitoso ? 'Exitoso' : 'Fallido'}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 font-mono text-xs">
-                    {respaldo.nombreArchivo}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
         </div>
+      ) : backups.length === 0 ? (
+        <EmptyState
+          icon={DatabaseBackup}
+          title="No hay respaldos registrados."
+          description="Ejecutá un respaldo manual para generar la primera copia de seguridad."
+        />
+      ) : (
+        <Table data-testid="tabla-backups" className="min-w-[640px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Fecha</TableHead>
+              <TableHead>Tamaño</TableHead>
+              <TableHead>Tipo</TableHead>
+              <TableHead>Resultado</TableHead>
+              <TableHead>Archivo</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {backups.map((respaldo) => (
+              <TableRow key={respaldo.idBackup} data-testid="fila-backup">
+                <TableCell className="font-mono text-xs tabular-nums">
+                  {formatearFechaHora(respaldo.fechaBackup)}
+                </TableCell>
+                <TableCell className="font-mono text-xs font-medium tabular-nums">
+                  {respaldo.tamanoMb} MB
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline">{respaldo.tipoBackup}</Badge>
+                </TableCell>
+                <TableCell>
+                  <StatusBadge
+                    status={respaldo.exitoso ? 'VALIDADO' : 'VENCIDO'}
+                    label={respaldo.exitoso ? 'Exitoso' : 'Fallido'}
+                    size="sm"
+                  />
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {respaldo.nombreArchivo}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </div>
   );

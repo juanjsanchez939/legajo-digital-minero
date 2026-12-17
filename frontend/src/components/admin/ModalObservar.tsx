@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { AlertTriangle, Loader2, X } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 interface ModalObservarProps {
   onCerrar: () => void;
@@ -27,37 +30,76 @@ export function ModalObservar({ onCerrar, onConfirmar }: ModalObservarProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-mining-950/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-t-xl bg-white p-5 sm:rounded-xl">
-        <h2 className="text-base font-semibold text-[#0f2e5a]">Observar documento</h2>
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4" noValidate>
-          {errorLocal && (
-            <div role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {errorLocal}
+      <div className="w-full max-w-md rounded-t-2xl border border-border bg-card p-5 shadow-xl animate-fade-up sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex size-8 items-center justify-center rounded-lg bg-signal-red-soft text-signal-red"
+              aria-hidden="true"
+            >
+              <AlertTriangle size={17} strokeWidth={1.75} />
             </div>
-          )}
+            <h2 className="text-base font-semibold text-foreground">
+              Observar documento
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4" noValidate>
+          {errorLocal && <AlertBanner variant="error">{errorLocal}</AlertBanner>}
+
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="observar-motivo" className="text-sm font-medium">
+            <label
+              htmlFor="observar-motivo"
+              className="text-sm font-medium text-foreground"
+            >
               Motivo de la observación
             </label>
-            <textarea
+            <Textarea
               id="observar-motivo"
               maxLength={500}
               rows={4}
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
               placeholder="Ej.: archivo ilegible, falta firma"
             />
           </div>
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" className="flex-1" onClick={onCerrar}>
+
+          <div className="flex gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={onCerrar}
+            >
               Cancelar
             </Button>
-            <Button type="submit" className="flex-1 bg-red-600 hover:bg-red-700" disabled={enviando}>
+            <Button
+              type="submit"
+              variant="destructive"
+              className="flex-1"
+              disabled={enviando}
+            >
+              {enviando && (
+                <Loader2
+                  size={15}
+                  strokeWidth={1.75}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              )}
               {enviando ? 'Enviando…' : 'Confirmar observación'}
             </Button>
           </div>

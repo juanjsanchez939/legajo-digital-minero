@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { FileCog, Loader2, Save, X } from 'lucide-react';
 import type { TipoDocumentoAdmin } from '@/types';
+import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -36,7 +38,9 @@ export function ModalTipoDocumento({
     event.preventDefault();
     const nombreLimpio = nombre.trim();
     if (nombreLimpio.length < 3 || nombreLimpio.length > 100) {
-      setErrorLocal('El nombre es obligatorio y debe tener entre 3 y 100 caracteres.');
+      setErrorLocal(
+        'El nombre es obligatorio y debe tener entre 3 y 100 caracteres.'
+      );
       return;
     }
     const dias = Number(diasAviso);
@@ -59,23 +63,38 @@ export function ModalTipoDocumento({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-mining-950/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-t-xl bg-white p-5 sm:rounded-xl">
-        <h2 className="text-base font-semibold text-[#0f2e5a]">
-          {esEdicion ? 'Editar tipo de documento' : 'Nuevo tipo de documento'}
-        </h2>
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4" noValidate>
-          {errorLocal && (
-            <div role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {errorLocal}
+      <div className="w-full max-w-md rounded-t-2xl border border-border bg-card p-5 shadow-xl animate-fade-up sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex size-8 items-center justify-center rounded-lg bg-mining-50 text-mining-900"
+              aria-hidden="true"
+            >
+              <FileCog size={17} strokeWidth={1.75} />
             </div>
-          )}
+            <h2 className="text-base font-semibold text-foreground">
+              {esEdicion ? 'Editar tipo de documento' : 'Nuevo tipo de documento'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4" noValidate>
+          {errorLocal && <AlertBanner variant="error">{errorLocal}</AlertBanner>}
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="tipo-nombre" className="text-sm font-medium">
+            <label htmlFor="tipo-nombre" className="text-sm font-medium text-foreground">
               Nombre
             </label>
             <Input
@@ -87,7 +106,10 @@ export function ModalTipoDocumento({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="tipo-descripcion" className="text-sm font-medium">
+            <label
+              htmlFor="tipo-descripcion"
+              className="text-sm font-medium text-foreground"
+            >
               Descripción (opcional)
             </label>
             <Input
@@ -99,7 +121,7 @@ export function ModalTipoDocumento({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="tipo-dias" className="text-sm font-medium">
+            <label htmlFor="tipo-dias" className="text-sm font-medium text-foreground">
               Días de aviso
             </label>
             <Input
@@ -109,34 +131,54 @@ export function ModalTipoDocumento({
               max={365}
               value={diasAviso}
               onChange={(e) => setDiasAviso(e.target.value)}
+              className="font-mono tabular-nums"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={obligatorio}
-              onChange={(e) => setObligatorio(e.target.checked)}
-            />
-            Obligatorio
-          </label>
-
-          {esEdicion && (
-            <label className="flex items-center gap-2 text-sm text-slate-600">
+          <div className="flex flex-col gap-2">
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground">
               <input
                 type="checkbox"
-                checked={activo}
-                onChange={(e) => setActivo(e.target.checked)}
+                checked={obligatorio}
+                onChange={(e) => setObligatorio(e.target.checked)}
+                className="size-4 cursor-pointer rounded accent-mining-900"
               />
-              Activo
+              <span>Obligatorio</span>
             </label>
-          )}
 
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" className="flex-1" onClick={onCerrar}>
+            {esEdicion && (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={activo}
+                  onChange={(e) => setActivo(e.target.checked)}
+                  className="size-4 cursor-pointer rounded accent-mining-900"
+                />
+                <span>Activo</span>
+              </label>
+            )}
+          </div>
+
+          <div className="flex gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={onCerrar}
+            >
               Cancelar
             </Button>
-            <Button type="submit" className="flex-1 bg-[#0f2e5a]" disabled={guardando}>
+            <Button type="submit" className="flex-1" disabled={guardando}>
+              {guardando ? (
+                <Loader2
+                  size={15}
+                  strokeWidth={1.75}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Save size={15} strokeWidth={1.75} aria-hidden="true" />
+              )}
               {guardando ? 'Guardando…' : 'Guardar'}
             </Button>
           </div>

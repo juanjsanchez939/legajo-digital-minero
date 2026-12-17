@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { Bell, Loader2, Send, X } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 interface ModalNotificarProps {
   onCerrar: () => void;
@@ -27,39 +30,73 @@ export function ModalNotificar({ onCerrar, onEnviar }: ModalNotificarProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-mining-950/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-t-xl bg-white p-5 sm:rounded-xl">
-        <h2 className="text-base font-semibold text-[#0f2e5a]">
-          Enviar notificación
-        </h2>
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4" noValidate>
-          {errorLocal && (
-            <div role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {errorLocal}
+      <div className="w-full max-w-md rounded-t-2xl border border-border bg-card p-5 shadow-xl animate-fade-up sm:rounded-2xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex size-8 items-center justify-center rounded-lg bg-mining-50 text-mining-900"
+              aria-hidden="true"
+            >
+              <Bell size={17} strokeWidth={1.75} />
             </div>
-          )}
+            <h2 className="text-base font-semibold text-foreground">
+              Enviar notificación
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4" noValidate>
+          {errorLocal && <AlertBanner variant="error">{errorLocal}</AlertBanner>}
+
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="notificar-mensaje" className="text-sm font-medium">
+            <label
+              htmlFor="notificar-mensaje"
+              className="text-sm font-medium text-foreground"
+            >
               Mensaje
             </label>
-            <textarea
+            <Textarea
               id="notificar-mensaje"
               maxLength={1000}
               rows={4}
               value={mensaje}
               onChange={(e) => setMensaje(e.target.value)}
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
               placeholder="Escribí un mensaje para el trabajador"
             />
           </div>
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" className="flex-1" onClick={onCerrar}>
+
+          <div className="flex gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={onCerrar}
+            >
               Cancelar
             </Button>
-            <Button type="submit" className="flex-1 bg-[#0f2e5a]" disabled={enviando}>
+            <Button type="submit" className="flex-1" disabled={enviando}>
+              {enviando ? (
+                <Loader2
+                  size={15}
+                  strokeWidth={1.75}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Send size={15} strokeWidth={1.75} aria-hidden="true" />
+              )}
               {enviando ? 'Enviando…' : 'Enviar'}
             </Button>
           </div>

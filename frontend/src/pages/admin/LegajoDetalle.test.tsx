@@ -234,14 +234,18 @@ describe('LegajoDetalle (RRHH)', () => {
     await screen.findByText('Juan Perez');
 
     // Si el usuario cancela la confirmación no se llama a la API
-    window.confirm = vi.fn(() => false);
     await user.click(screen.getByRole('button', { name: 'Dar de baja' }));
+    const dialogoCancelar = await screen.findByRole('dialog');
+    await user.click(within(dialogoCancelar).getByRole('button', { name: 'Cancelar' }));
     expect(estado.peticiones.some((p) => p.url.includes('/estado-laboral'))).toBe(
       false
     );
 
-    window.confirm = vi.fn(() => true);
     await user.click(screen.getByRole('button', { name: 'Dar de baja' }));
+    const dialogoConfirmar = await screen.findByRole('dialog');
+    await user.click(
+      within(dialogoConfirmar).getByRole('button', { name: /confirmar baja/i })
+    );
 
     await waitFor(() =>
       expect(estado.peticiones.some((p) => p.url.includes('/estado-laboral'))).toBe(

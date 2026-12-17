@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { CheckCircle2, FileUp, Loader2, X } from 'lucide-react';
 import type { Documento } from '@/types';
 import { validarArchivo } from '@/hooks/useDocumentos';
 import { obtenerHoyEnSanJuan } from '@/lib/semaforo';
 import { formatearFecha } from '@/lib/utils';
+import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -38,7 +40,9 @@ export function ModalCargaDelegada({
   const [fechaVencimiento, setFechaVencimiento] = useState(
     documentoActual?.fechaVencimiento ?? ''
   );
-  const [descripcion, setDescripcion] = useState(documentoActual?.descripcion ?? '');
+  const [descripcion, setDescripcion] = useState(
+    documentoActual?.descripcion ?? ''
+  );
   const [archivo, setArchivo] = useState<File | null>(null);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -85,36 +89,60 @@ export function ModalCargaDelegada({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-mining-950/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-xl bg-white p-5 sm:rounded-xl">
-        <h2 className="text-base font-semibold text-[#0f2e5a]">
-          Subir documento por RRHH
-        </h2>
-        <p className="text-sm text-slate-500">{tipo.nombre}</p>
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-border bg-card p-5 shadow-xl animate-fade-up sm:rounded-2xl">
+        <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-mining-50 text-mining-900"
+              aria-hidden="true"
+            >
+              <FileUp size={17} strokeWidth={1.75} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-foreground">
+                Subir documento por RRHH
+              </h2>
+              <p className="text-xs text-muted-foreground">{tipo.nombre}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
 
         {errorLocal && (
-          <div role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <AlertBanner variant="error" className="mt-4">
             {errorLocal}
-          </div>
+          </AlertBanner>
         )}
 
         {paso === 'formulario' ? (
           <form onSubmit={revisar} className="mt-4 flex flex-col gap-4" noValidate>
-            <label className="flex items-center gap-2 text-sm text-slate-600">
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground">
               <input
                 type="checkbox"
                 checked={sinVencimiento}
                 onChange={(e) => setSinVencimiento(e.target.checked)}
+                className="size-4 cursor-pointer rounded accent-mining-900"
               />
-              Documento sin fecha de vencimiento
+              <span>Documento sin fecha de vencimiento</span>
             </label>
 
             {!sinVencimiento && (
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="delegada-fecha" className="text-sm font-medium">
+                <label
+                  htmlFor="delegada-fecha"
+                  className="text-sm font-medium text-foreground"
+                >
                   Fecha de vencimiento
                 </label>
                 <Input
@@ -128,20 +156,36 @@ export function ModalCargaDelegada({
             )}
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="delegada-archivo" className="text-sm font-medium">
+              <label
+                htmlFor="delegada-archivo"
+                className="text-sm font-medium text-foreground"
+              >
                 Archivo
               </label>
-              <Input
-                id="delegada-archivo"
-                type="file"
-                accept=".jpg,.jpeg,.png,.pdf"
-                onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-              />
-              <p className="text-xs text-slate-400">JPG, PNG o PDF · máx. 5 MB</p>
+              <div className="rounded-xl border border-dashed border-input bg-muted/30 p-3">
+                <Input
+                  id="delegada-archivo"
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.pdf"
+                  onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+                  className="border-0 bg-transparent p-0 shadow-none"
+                />
+                {archivo && (
+                  <p className="mt-2 truncate text-xs font-medium text-mining-800">
+                    Seleccionado: {archivo.name} ({Math.ceil(archivo.size / 1024)} KB)
+                  </p>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                JPG, PNG o PDF · máx. 5 MB · nace validado
+              </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="delegada-descripcion" className="text-sm font-medium">
+              <label
+                htmlFor="delegada-descripcion"
+                className="text-sm font-medium text-foreground"
+              >
                 Descripción (opcional)
               </label>
               <Input
@@ -153,37 +197,50 @@ export function ModalCargaDelegada({
               />
             </div>
 
-            <div className="flex gap-3">
-              <Button type="button" variant="outline" className="flex-1" onClick={onCerrar}>
+            <div className="flex gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={onCerrar}
+              >
                 Cancelar
               </Button>
-              <Button type="submit" className="flex-1 bg-[#0f2e5a]">
+              <Button type="submit" className="flex-1">
                 Revisar y confirmar
               </Button>
             </div>
           </form>
         ) : (
           <div className="mt-4 flex flex-col gap-4">
-            <p className="text-sm text-slate-600">Verificá el resumen antes de enviar:</p>
-            <dl className="flex flex-col gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+            <p className="text-sm text-muted-foreground">
+              Verificá el resumen antes de enviar:
+            </p>
+            <dl className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-sm">
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Tipo</dt>
-                <dd className="text-right font-medium">{tipo.nombre}</dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Archivo</dt>
-                <dd className="break-all text-right font-medium">
-                  {archivo ? `${archivo.name} (${Math.ceil(archivo.size / 1024)} KB)` : '—'}
+                <dt className="text-muted-foreground">Tipo</dt>
+                <dd className="text-right font-semibold text-foreground">
+                  {tipo.nombre}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Vencimiento</dt>
-                <dd className="text-right font-medium">
-                  {sinVencimiento ? 'Sin vencimiento' : formatearFecha(fechaVencimiento)}
+                <dt className="text-muted-foreground">Archivo</dt>
+                <dd className="break-all text-right font-medium text-foreground">
+                  {archivo
+                    ? `${archivo.name} (${Math.ceil(archivo.size / 1024)} KB)`
+                    : '—'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Vencimiento</dt>
+                <dd className="text-right font-medium text-foreground tabular-nums">
+                  {sinVencimiento
+                    ? 'Sin vencimiento'
+                    : formatearFecha(fechaVencimiento)}
                 </dd>
               </div>
             </dl>
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               <Button
                 type="button"
                 variant="outline"
@@ -195,10 +252,20 @@ export function ModalCargaDelegada({
               </Button>
               <Button
                 type="button"
-                className="flex-1 bg-[#0f2e5a]"
+                className="flex-1"
                 disabled={enviando}
                 onClick={() => void confirmar()}
               >
+                {enviando ? (
+                  <Loader2
+                    size={15}
+                    strokeWidth={1.75}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                )}
                 {enviando ? 'Enviando…' : 'Confirmar carga'}
               </Button>
             </div>
