@@ -16,6 +16,9 @@ import BusquedaDni from './pages/garita/BusquedaDni';
 import Verificacion from './pages/garita/Verificacion';
 
 const RecuperarContrasena = lazy(() => import('./pages/RecuperarContrasena'));
+const RestablecerContrasena = lazy(
+  () => import('./pages/RestablecerContrasena')
+);
 const QR = lazy(() => import('./pages/QR'));
 const LoginRrhh = lazy(() => import('./pages/admin/LoginRrhh'));
 const PanelRrhh = lazy(() => import('./pages/admin/PanelRrhh'));
@@ -43,6 +46,7 @@ function App() {
           <Route path="/admin/login" element={<LoginRrhh />} />
           <Route path="/registro" element={<Navigate to="/login" replace />} />
           <Route path="/recuperar" element={<RecuperarContrasena />} />
+          <Route path="/restablecer" element={<RestablecerContrasena />} />
           <Route path="/verificacion/:qrToken" element={<Verificacion />} />
           <Route path="/garita" element={<BusquedaDni />} />
 

@@ -85,7 +85,7 @@ recalculando el estado de vigencia con la fecha local de San Juan.
 
 | Ruta | Acceso |
 |---|---|
-| `/login`, `/registro`, `/recuperar` | Público |
+| `/login`, `/registro`, `/recuperar`, `/restablecer` | Público |
 | `/verificacion/:qrToken`, `/garita` | Público (garita, rate-limited en backend) |
 | `/dashboard`, `/documentos`, `/alertas`, `/qr`, `/perfil` | AuthGuard + RedireccionPorRol (online o solo-lectura offline; un ADMINISTRADOR va a `/admin`) |
 | `/admin`, `/admin/trabajadores/:id`, `/admin/tipos`, `/admin/backups` | AdminGuard (solo rol `ADMINISTRADOR`, online) |
