@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-15  
 **Alcance:** Rediseño visual y de experiencia (nivel empresarial) sobre el frontend existente en `frontend/`  
-**Estado:** Aprobado
+**Estado:** Completado (Etapas 1–5 y mejoras adicionales integradas en `main`)
 
 ---
 
@@ -191,3 +191,15 @@ El objetivo es **modernizar todo el frontend a nivel empresarial en 5 etapas inc
 - Estrategia interna de organización de subcomponentes dentro de cada carpeta de dominio (`components/dashboard`, `components/admin`, etc.).
 - Elección puntual entre modal centrado o bottom-sheet móvil en los diálogos de la PWA, manteniendo compatibilidad con `@base-ui/react` y los tests.
 - Si cada etapa se entrega en una rama/PR separada (`feat/ui-etapa-1-...` a `feat/ui-etapa-5-...`) o secuencialmente en una rama de trabajo, según el flujo Git que prefiera el usuario al iniciar la implementación.
+
+---
+
+## 8. Cierre de Implementación
+
+Todas las etapas planificadas quedaron integradas en `main` con **44 suites / 194 tests frontend en verde**:
+- **Etapa 1:** Design System empresarial, tokens Tailwind v4, primitivas `@base-ui/react` y shells (`AppLayout` y `AdminLayout`).
+- **Etapa 2:** Acceso corporativo split-screen y Garita pública de alto contraste.
+- **Etapa 3:** PWA del trabajador (Dashboard wallet, Documentos, QR, Alertas y Perfil).
+- **Etapa 4:** Panel Web Empresarial de RRHH (Padrón, Legajo 360°, Tipos de documento y Backups).
+- **Etapa 5:** Pulido enterprise, accesibilidad de teclado y code-splitting PWA.
+- **Mejoras adicionales integradas:** *Andean Operations Console* en RRHH, escáner QR con cámara en vivo e imagen en `/garita`, acceso separado por rol (`/login` y `/admin/login`), alta de trabajadores exclusiva por RRHH y página `/restablecer` para completar `HU-03`.
