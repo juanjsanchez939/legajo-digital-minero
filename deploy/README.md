@@ -34,6 +34,8 @@ docker compose logs -f api
 
 ## HTTPS
 
+> **Importante:** En producción con dispositivos móviles, **HTTPS es obligatorio** para habilitar la instalación de la PWA (`ServiceWorker`) y el acceso a la cámara del escáner QR en `/garita`.
+
 1. Obtener certificados (por ejemplo con certbot en modo standalone antes de
    levantar el compose, o copiando los `.pem` de Let's Encrypt) en
    `deploy/certs/fullchain.pem` y `deploy/certs/privkey.pem`.
@@ -41,6 +43,13 @@ docker compose logs -f api
 3. En `docker-compose.yml`: descomentar `"443:443"` y el volumen
    `./deploy/certs:/etc/nginx/certs:ro`, y reconstruir `web`
    (`docker compose up -d --build web`).
+
+## Smoke test post-despliegue
+
+- `GET /health` responde `200 OK` a través de Nginx.
+- Acceso separado operativo: `/admin/login` (RRHH) y `/login` (empleados).
+- Alta de un trabajador desde `/admin` y validación de su QR desde `/garita` (cámara/imagen y búsqueda por DNI).
+- Instalación de la PWA en celular y verificación del modo offline con recálculo local del semáforo.
 
 ## Nota sobre proxies
 
