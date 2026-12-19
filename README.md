@@ -119,6 +119,7 @@ Los archivos se guardan bajo `Storage:DocumentsPath` (en desarrollo
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/admin/trabajadores` | Padrón paginado con filtros, semáforo y métricas |
+| `POST` | `/api/admin/trabajadores` | Alta de trabajador exclusiva por RRHH (genera clave inicial) |
 | `GET` | `/api/admin/trabajadores/{id}` | Legajo completo; registra auditoría `PANEL_RRHH` |
 | `POST` | `/api/admin/usuarios/crear-admin` | Alta de administrador |
 | `PATCH` | `/api/admin/trabajadores/{id}/rol` | Promueve o revoca el rol de administrador |
@@ -160,9 +161,9 @@ npm run dev
 ```
 
 La PWA queda en <http://localhost:5173> y el proxy `/api` apunta al backend.
-Los usuarios con rol `ADMINISTRADOR` (p. ej. `rrhh@legajominero.com.ar`, creado
-por el seeder) aterrizan en el **Panel de RRHH** (`/admin`); el resto va a
-`/dashboard`.
+- **Empleados:** ingresan por `/login` (alta exclusiva gestionada por RRHH, sin autorregistro público) y acceden a `/dashboard`, `/documentos`, `/alertas`, `/qr` y `/perfil`. La recuperación de clave se completa en `/restablecer?token=...`.
+- **RRHH (`ADMINISTRADOR`):** ingresan por `/admin/login` (p. ej. `rrhh@legajominero.com.ar`, creado por el seeder) y aterrizan en el **Panel de RRHH** (`/admin`).
+- **Garita pública:** `/garita` permite verificación por DNI y escáner QR con cámara en vivo o desde imagen, además de la vista directa `/verificacion/:qrToken`.
 
 ### 5. Despliegue (DonWeb VPS)
 
