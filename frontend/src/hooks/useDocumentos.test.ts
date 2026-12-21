@@ -314,7 +314,9 @@ describe('useDocumentos', () => {
     );
     expect(llamada).toBeDefined();
     const initRenovar = llamada?.[1] as RequestInit | undefined;
-    expect((initRenovar?.body as FormData).get('fechaVencimiento')).toBe('2031-01-01');
+    expect(initRenovar?.body).toBeInstanceOf(FormData);
+    const bodyRenovar = initRenovar?.body as FormData;
+    expect(bodyRenovar.get('fechaVencimiento')).toBe('2031-01-01');
   });
 
   it('eliminarDocumento: envía DELETE y retorna true', async () => {
