@@ -182,7 +182,7 @@ export function ModalEscanerQr({
         imagen.src = objectUrl;
       });
 
-      const canvas = canvasRef.current ?? document.createElement('canvas');
+      const canvas = document.createElement('canvas');
       canvas.width = imagen.naturalWidth || imagen.width;
       canvas.height = imagen.naturalHeight || imagen.height;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
