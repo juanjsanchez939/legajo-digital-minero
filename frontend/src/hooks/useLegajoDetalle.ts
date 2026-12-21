@@ -34,13 +34,18 @@ export function useLegajoDetalle(
   }, [id, idValido]);
 
   useEffect(() => {
-    if (!idValido) {
-      setError('Trabajador inválido');
-      setLoading(false);
-      return;
-    }
+    if (!idValido) return;
     void refetch();
   }, [idValido, refetch]);
+
+  if (!idValido) {
+    return {
+      detalle: null,
+      loading: false,
+      error: 'Trabajador inválido',
+      refetch,
+    };
+  }
 
   return { detalle, loading, error, refetch };
 }

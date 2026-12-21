@@ -23,18 +23,13 @@ export function AuthGuard({ children }: AuthGuardProps) {
   const [permitirOffline, setPermitirOffline] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      setPermitirOffline(null);
+    if (isAuthenticated || !isOffline) {
       return;
     }
 
     let cancelado = false;
     void (async () => {
       try {
-        if (!isOffline) {
-          if (!cancelado) setPermitirOffline(false);
-          return;
-        }
         const snapshot = await obtenerSnapshot();
         if (cancelado) return;
         if (!snapshot) {
@@ -56,6 +51,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   if (isAuthenticated) {
     return <>{children}</>;
+  }
+
+  if (!isOffline) {
+    return <Navigate to="/login" replace />;
   }
 
   if (permitirOffline === null) {
