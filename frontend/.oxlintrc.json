@@ -4,5 +4,27 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/components/ui/**/*.tsx",
+        "src/contexts/**/*.tsx",
+        "src/test/**/*.tsx",
+        "src/components/garita/CredencialVerificacion.tsx"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    },
+    {
+      "files": [
+        "src/hooks/**/*.ts",
+        "src/contexts/**/*.tsx"
+      ],
+      "rules": {
+        "react/set-state-in-effect": "off"
+      }
+    }
+  ]
 }
