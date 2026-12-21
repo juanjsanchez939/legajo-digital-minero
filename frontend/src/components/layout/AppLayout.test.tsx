@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './AppLayout';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -29,7 +29,7 @@ describe('AppLayout', () => {
     });
   });
 
-  it('renderiza Header con marca y usuario, contenido del Outlet y los 5 enlaces de BottomNav', () => {
+  it('renderiza Header con marca y usuario, contenido del Outlet y los 5 enlaces de BottomNav', async () => {
     localStorage.setItem('accessToken', 'token');
     localStorage.setItem('usuario', JSON.stringify(trabajador));
 
@@ -54,5 +54,7 @@ describe('AppLayout', () => {
     for (const label of ['Inicio', 'Documentos', 'Alertas', 'QR', 'Perfil']) {
       expect(screen.getByRole('link', { name: label })).toBeDefined();
     }
+
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
   });
 });
