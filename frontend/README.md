@@ -18,8 +18,9 @@ npm run dev        # http://localhost:5173
 ## Tests y build
 
 ```powershell
-npm run test -- --run   # suite completa (Vitest + React Testing Library + jsdom)
+npm run test -- --run   # 194 tests en 44 suites (Vitest + React Testing Library + jsdom)
 npm run test            # modo watch
+npm run lint            # oxlint (0 warnings, 0 errors)
 npm run build           # tsc -b && vite build && service worker (vite-plugin-pwa)
 ```
 
@@ -31,35 +32,39 @@ IndexedDB y `@testing-library/user-event` para interacciones.
 ```
 src/
 ├─ components/
-│  ├ ui/            # shadcn/ui (button, input, card, dialog, badge)
-│  ├ auth/          # AuthGuard (modo solo-lectura offline con snapshot válido)
+│  ├ ui/            # Design System (@base-ui/react + Tailwind v4): button, input, select,
+│  │                # textarea, card, dialog, confirm-dialog, badge, status-badge,
+│  │                # alert-banner, empty-state, skeleton, page-header, table, toast
+│  ├ auth/          # AuthGuard (solo-lectura offline) y AuthShell (split-screen corporativo)
 │  ├ layout/        # Header, BottomNav, OfflineIndicator, RelojVivo, InstallButton, AppLayout
 │  ├ dashboard/     # TarjetaSemaforo, ContadoresRapidos, ListaPrioritaria, ResumenDocumental
 │  ├ documentos/    # ListaDocumentos, ModalCargaDocumento, VisorArchivo
 │  ├ alertas/       # TarjetaAlerta, BadgeNoLeidas
-│  ├ garita/        # CredencialVerificacion (compartida por QR y DNI)
-│  └ admin/         # AdminGuard, RedireccionPorRol, AdminLayout, MarcaSemaforo,
-│                   # TarjetasPadron, TablaPadron, ModalNotificar, ModalObservar,
-│                   # ModalCargaDelegada, ModalTipoDocumento
+│  ├ garita/        # CredencialVerificacion y ModalEscanerQr (cámara en vivo + imagen)
+│  └ admin/         # AdminGuard, RedireccionPorRol, AdminLayout (sidebar responsive),
+│                   # MarcaSemaforo, TarjetasPadron, TablaPadron, ModalNuevoTrabajador,
+│                   # ModalNotificar, ModalObservar, ModalCargaDelegada, ModalTipoDocumento
 ├─ contexts/
-│  ├ AuthContext.tsx    # sesión: login/registro/logout, usuario persistido en localStorage
+│  ├ AuthContext.tsx    # sesión: login/logout, usuario persistido en localStorage
 │  └ OfflineContext.tsx # isOffline, ultimaSync, errorFecha, syncNow()
 ├─ hooks/
 │  ├ useDashboard.ts    # fetch online + fallback offline con recálculo local
 │  ├ useDocumentos.ts   # CRUD multipart + validación de archivos (5 MB, JPG/PNG/PDF)
 │  ├ useAlertas.ts      # bandeja + marcar leída/leídas
 │  ├ useOfflineSync.ts  # sync automática al volver la conexión (debounce 300 ms)
+│  ├ useEscapeClose.ts  # cierre de modales con tecla Escape
 │  └ usePadron.ts, useLegajoDetalle.ts, useTiposAdmin.ts, useBackups.ts  # panel RRHH
 ├─ lib/
 │  ├ apiClient.ts   # fetch wrapper: auth, refresh en 401 (opt-out), OfflineError, 204, FormData
 │  ├ offlineDb.ts   # snapshot único en IndexedDB (legajo_offline_store)
 │  ├ semaforo.ts    # recálculo local en America/Argentina/San_Juan + validarFechaDispositivo
+│  ├ qrToken.ts     # extracción y validación de qrToken desde URL o texto leído
 │  ├ adminQueries.ts # padronQueryString (filtros del padrón → query string)
 │  ├ descargas.ts   # descargarBlob (CSV)
 │  └ utils.ts       # cn(), formatearFecha/formatearFechaHora
-├─ pages/           # Login, Registro, RecuperarContrasena, Dashboard, Documentos,
-│                   # Alertas, QR, Perfil, garita/{Verificacion,BusquedaDni}
-│  └ admin/         # PanelRrhh, LegajoDetalle, TiposDocumento, Backups
+├─ pages/           # Login (empleados), RecuperarContrasena, RestablecerContrasena,
+│                   # Dashboard, Documentos, Alertas, QR, Perfil, garita/{Verificacion,BusquedaDni}
+│  └ admin/         # LoginRrhh, PanelRrhh, LegajoDetalle, TiposDocumento, Backups
 ├─ test/
 │  ├ setup.ts, utils.tsx
 │  └ integration/   # login→dashboard→carga, flujo offline, admin-flow (roles/rutas)
@@ -85,8 +90,9 @@ recalculando el estado de vigencia con la fecha local de San Juan.
 
 | Ruta | Acceso |
 |---|---|
-| `/login`, `/registro`, `/recuperar`, `/restablecer` | Público |
-| `/verificacion/:qrToken`, `/garita` | Público (garita, rate-limited en backend) |
+| `/login`, `/recuperar`, `/restablecer` | Público (acceso de empleados; el alta es exclusiva por RRHH) |
+| `/admin/login` | Público (acceso exclusivo de RRHH con validación por rol) |
+| `/verificacion/:qrToken`, `/garita` | Público (garita con búsqueda por DNI y escáner QR en vivo/imagen, rate-limited en backend) |
 | `/dashboard`, `/documentos`, `/alertas`, `/qr`, `/perfil` | AuthGuard + RedireccionPorRol (online o solo-lectura offline; un ADMINISTRADOR va a `/admin`) |
 | `/admin`, `/admin/trabajadores/:id`, `/admin/tipos`, `/admin/backups` | AdminGuard (solo rol `ADMINISTRADOR`, online) |
 
