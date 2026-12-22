@@ -18,7 +18,7 @@ npm run dev        # http://localhost:5173
 ## Tests y build
 
 ```powershell
-npm run test -- --run   # 194 tests en 44 suites (Vitest + React Testing Library + jsdom)
+npm run test -- --run   # 201 tests en 46 suites (Vitest + React Testing Library + jsdom)
 npm run test            # modo watch
 npm run lint            # oxlint (0 warnings, 0 errors)
 npm run build           # tsc -b && vite build && service worker (vite-plugin-pwa)
