@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/ui/toast';
 import { Skeleton } from './components/ui/skeleton';
 import { AuthGuard } from './components/auth/AuthGuard';
+import { SoloMovilGuard } from './components/auth/SoloMovilGuard';
 import { AppLayout } from './components/layout/AppLayout';
 import { AdminGuard } from './components/admin/AdminGuard';
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -42,7 +43,14 @@ function App() {
       <Suspense fallback={<FallbackRuta />}>
         <Routes>
           {/* Rutas públicas */}
-          <Route path="/login" element={<Login />} />
+          <Route
+            path="/login"
+            element={
+              <SoloMovilGuard>
+                <Login />
+              </SoloMovilGuard>
+            }
+          />
           <Route path="/admin/login" element={<LoginRrhh />} />
           <Route path="/registro" element={<Navigate to="/login" replace />} />
           <Route path="/recuperar" element={<RecuperarContrasena />} />
@@ -64,13 +72,15 @@ function App() {
             <Route path="/admin/backups" element={<Backups />} />
           </Route>
 
-          {/* Rutas protegidas del trabajador (con modo solo lectura offline).
-              Un ADMINISTRADOR que entre acá es redirigido a /admin. */}
+          {/* Rutas protegidas del trabajador (exclusivas móviles, con modo solo lectura offline).
+              Un ADMINISTRADOR que entre acá es redirigido a /admin antes del bloqueo móvil. */}
           <Route
             element={
               <AuthGuard>
                 <RedireccionPorRol>
-                  <AppLayout />
+                  <SoloMovilGuard>
+                    <AppLayout />
+                  </SoloMovilGuard>
                 </RedireccionPorRol>
               </AuthGuard>
             }
