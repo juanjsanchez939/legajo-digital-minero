@@ -5,7 +5,6 @@ import {
   FileCheck2,
   HardHat,
   QrCode,
-  ShieldCheck,
   Users,
   WifiOff,
 } from 'lucide-react';
@@ -70,62 +69,62 @@ export function AuthShell({
 
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[1.05fr_1fr]">
-      {/* Panel institucional izquierdo (escritorio) */}
-      <aside className="bg-console-grid relative hidden flex-col justify-between overflow-hidden bg-mining-950 p-10 text-white lg:flex xl:p-14">
+      {/* Panel institucional izquierdo (Basalto Cordillerano + Cobre) */}
+      <aside className="bg-console-grid relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-mining-950 p-10 text-white lg:flex xl:p-14">
         <div className="relative flex items-center gap-3">
           <div
-            className="flex size-11 items-center justify-center rounded-xl border border-white/15 bg-mining-700/45 text-blue-100"
+            className="flex size-11 items-center justify-center rounded-lg border border-copper-400/40 bg-copper-500/15 text-copper-400"
             aria-hidden="true"
           >
-            <ShieldCheck size={24} strokeWidth={1.75} />
+            <HardHat size={23} strokeWidth={1.75} />
           </div>
           <div>
-            <p className="text-lg font-bold tracking-tight text-white">
+            <p className="font-display text-lg font-bold tracking-tight text-white">
               Legajo Digital Minero
             </p>
-            <p className="text-xs text-blue-200/80">
+            <p className="text-xs text-stone-400">
               {esRrhh
-                ? 'San Juan · Consola de Recursos Humanos'
-                : 'San Juan · Portal de Trabajadores'}
+                ? 'Operaciones San Juan — Consola de Recursos Humanos'
+                : 'Operaciones San Juan — Portal de Trabajadores'}
             </p>
           </div>
         </div>
 
         <div className="relative my-auto max-w-md space-y-6 py-10">
-          <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-blue-100">
+          <div className="space-y-3 border-l-2 border-copper-400 pl-4">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-copper-400/30 bg-copper-500/15 px-2.5 py-1 text-xs font-semibold text-copper-400">
               <BadgeIcon size={13} strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {esRrhh ? 'Acceso Corporativo RRHH' : 'Billetera del Trabajador'}
               </span>
             </span>
-            <h2 className="text-3xl font-bold leading-tight tracking-tight text-white">
+            <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-white">
               {esRrhh
                 ? 'Control centralizado de dotación y acreditación.'
                 : 'Tu acreditación minera, siempre lista en el bolsillo.'}
             </h2>
-            <p className="text-sm leading-relaxed text-blue-100/80">
+            <p className="text-sm leading-relaxed text-stone-300">
               {esRrhh
                 ? 'Auditá certificados, gestioná el estado laboral y mantené habilitada toda la operación desde un solo panel.'
                 : 'Centralizá certificados obligatorios, recibí avisos antes del vencimiento y acreditá tu aptitud en garita en segundos.'}
             </p>
           </div>
 
-          <ul className="space-y-3.5">
+          <ul className="space-y-3">
             {pilares.map(({ icon: Icono, titulo, detalle }) => (
               <li
                 key={titulo}
-                className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3.5"
+                className="flex items-start gap-3 rounded-lg border border-white/10 bg-mining-900/80 p-3.5"
               >
                 <div
-                  className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-blue-200"
+                  className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-copper-400/25 bg-copper-500/10 text-copper-400"
                   aria-hidden="true"
                 >
                   <Icono size={16} strokeWidth={1.75} />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-white">{titulo}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-blue-200/80">
+                  <p className="mt-0.5 text-xs leading-relaxed text-stone-400">
                     {detalle}
                   </p>
                 </div>
@@ -134,22 +133,27 @@ export function AuthShell({
           </ul>
         </div>
 
-        <p className="relative text-xs text-blue-200/65">
-          Protección de datos personales · Ley 25.326
+        <p className="relative font-mono text-xs text-stone-500">
+          Protección de datos personales — Ley 25.326
         </p>
       </aside>
 
-      {/* Panel derecho de formulario + header móvil */}
+      {/* Panel derecho de formulario + cabecera móvil */}
       <div className="flex min-h-screen flex-col">
-        <header className="bg-console-grid flex items-center justify-center gap-2.5 bg-mining-950 px-4 py-4 text-white lg:hidden">
-          <div
-            className="flex size-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-blue-100"
-            aria-hidden="true"
-          >
-            <ShieldCheck size={18} strokeWidth={1.75} />
+        <header className="bg-console-grid flex items-center justify-between border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white lg:hidden">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex size-8 items-center justify-center rounded-md border border-copper-400/40 bg-copper-500/15 text-copper-400"
+              aria-hidden="true"
+            >
+              <HardHat size={17} strokeWidth={1.75} />
+            </div>
+            <span className="font-display text-base font-bold tracking-tight">
+              {esRrhh ? 'Legajo Minero — RRHH' : 'Legajo Minero'}
+            </span>
           </div>
-          <span className="text-base font-bold tracking-tight">
-            {esRrhh ? 'Legajo Minero · RRHH' : 'Legajo Minero'}
+          <span className="rounded-sm bg-copper-500/20 px-2 py-0.5 font-mono text-[11px] font-medium text-copper-400">
+            San Juan
           </span>
         </header>
 
@@ -160,32 +164,35 @@ export function AuthShell({
               maxWidth === 'md' ? 'max-w-lg' : 'max-w-md'
             )}
           >
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-              <div className="mb-6 space-y-2">
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-                    esRrhh
-                      ? 'border-mining-900/20 bg-mining-950 text-white'
-                      : 'border-mining-100 bg-mining-50 text-mining-900'
-                  )}
-                >
-                  <BadgeIcon size={12} strokeWidth={1.75} aria-hidden="true" />
-                  <span>
-                    {esRrhh ? 'Consola de RRHH' : 'Portal de Empleados'}
+            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+              <div className="h-1 w-full bg-copper-500" aria-hidden="true" />
+              <div className="p-6 sm:p-8">
+                <div className="mb-6 space-y-2">
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold',
+                      esRrhh
+                        ? 'border-mining-800 bg-mining-950 text-copper-400'
+                        : 'border-copper-400/35 bg-copper-50 text-copper-700'
+                    )}
+                  >
+                    <BadgeIcon size={12} strokeWidth={1.75} aria-hidden="true" />
+                    <span>
+                      {esRrhh ? 'Consola de RRHH' : 'Portal de Empleados'}
+                    </span>
                   </span>
-                </span>
-                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                  {title}
-                </h1>
-                {subtitle && (
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {subtitle}
-                  </p>
-                )}
-              </div>
+                  <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    {title}
+                  </h1>
+                  {subtitle && (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {subtitle}
+                    </p>
+                  )}
+                </div>
 
-              {children}
+                {children}
+              </div>
             </div>
 
             {footer && <div className="mt-4">{footer}</div>}

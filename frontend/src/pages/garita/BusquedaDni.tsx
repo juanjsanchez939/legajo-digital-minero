@@ -85,21 +85,21 @@ export default function BusquedaDni() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       {/* Cabecera institucional de Garita con reloj vivo de San Juan */}
-      <header className="bg-console-grid border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white shadow-sm">
+      <header className="bg-console-grid border-b border-white/10 bg-mining-950 px-4 py-3.5 text-white">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-mining-700/45 text-blue-100"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-copper-400/40 bg-copper-500/15 text-copper-400"
               aria-hidden="true"
             >
               <ShieldCheck size={19} strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-tight text-white">
+              <p className="font-display truncate text-sm font-bold leading-tight text-white">
                 Legajo Minero
               </p>
-              <p className="truncate text-xs text-blue-200/80">
-                Control de Garita · San Juan
+              <p className="truncate text-xs text-stone-400">
+                Puesto de Control de Garita — San Juan
               </p>
             </div>
           </div>
@@ -107,11 +107,11 @@ export default function BusquedaDni() {
           <div className="flex shrink-0 items-center gap-2">
             <RelojVivo
               conPulso
-              className="hidden rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-xs font-medium text-blue-50 sm:inline-flex"
+              className="hidden rounded-md border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-xs font-medium text-stone-200 sm:inline-flex"
             />
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+              className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
             >
               <LogIn size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>Acceso personal</span>
@@ -124,7 +124,7 @@ export default function BusquedaDni() {
         <div className="mb-5 flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-mining-100 bg-mining-50 text-mining-900"
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-copper-400/35 bg-copper-50 text-copper-600"
               aria-hidden="true"
             >
               <ScanLine size={20} strokeWidth={1.75} />
@@ -141,22 +141,23 @@ export default function BusquedaDni() {
         </div>
 
         {/* Tarjeta dual: Escáner QR protagonista + Búsqueda manual por DNI */}
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <div className="bg-safety-stripe h-1 w-full" aria-hidden="true" />
           {/* Bloque principal: Escanear QR */}
           <div className="bg-console-grid bg-mining-950 p-5 text-white">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div
-                  className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-300"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-copper-400/40 bg-copper-500/15 text-copper-400"
                   aria-hidden="true"
                 >
                   <QrCode size={22} strokeWidth={1.75} />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">
+                  <p className="font-display text-sm font-bold text-white">
                     Verificación rápida por QR
                   </p>
-                  <p className="text-xs text-blue-200/80">
+                  <p className="text-xs text-stone-400">
                     Abrí la cámara para leer la credencial digital
                   </p>
                 </div>
@@ -164,10 +165,11 @@ export default function BusquedaDni() {
 
               <Button
                 type="button"
+                variant="copper"
                 size="lg"
                 disabled={buscando}
                 onClick={() => setEscanerAbierto(true)}
-                className="h-12 shrink-0 bg-emerald-600 px-5 text-sm font-semibold text-white shadow-md hover:bg-emerald-500"
+                className="h-12 shrink-0 px-5 text-sm font-semibold"
               >
                 <Camera size={18} strokeWidth={1.75} aria-hidden="true" />
                 <span>Escanear QR</span>

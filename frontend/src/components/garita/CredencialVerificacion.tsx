@@ -99,20 +99,23 @@ export function CredencialVerificacion({ resultado }: CredencialVerificacionProp
 
   return (
     <article
-      className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg animate-fade-up"
+      className="overflow-hidden rounded-xl border border-border bg-card shadow-md animate-fade-up"
       data-testid="credencial"
     >
+      {(inactivo || resultado.semaforoGeneral !== 'VERDE') && (
+        <div className="bg-safety-stripe h-1.5 w-full" aria-hidden="true" />
+      )}
       {/* Encabezado de semáforo de alto contraste para lectura rápida en garita */}
       <div className={`px-5 py-5 ${banner.bg}`}>
         <div className="flex items-center gap-3.5">
           <div
-            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/15"
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-black/15"
             aria-hidden="true"
           >
             <BannerIcon size={28} strokeWidth={2} />
           </div>
           <div className="min-w-0">
-            <p className="text-xl font-black tracking-tight sm:text-2xl">
+            <p className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               {etiqueta}
             </p>
             <p className="text-xs font-medium text-white/90 sm:text-sm">
@@ -121,7 +124,7 @@ export function CredencialVerificacion({ resultado }: CredencialVerificacionProp
           </div>
         </div>
         {resultado.motivo && (
-          <p className="mt-3 rounded-lg bg-black/15 px-3 py-2 text-xs font-medium text-white sm:text-sm">
+          <p className="mt-3 rounded-md bg-black/15 px-3 py-2 text-xs font-medium text-white sm:text-sm">
             {resultado.motivo}
           </p>
         )}
@@ -134,10 +137,10 @@ export function CredencialVerificacion({ resultado }: CredencialVerificacionProp
             <img
               src={resultado.fotoPerfilUrl}
               alt={`Foto de ${resultado.nombreCompleto}`}
-              className="size-16 shrink-0 rounded-full border-2 border-border object-cover"
+              className="size-16 shrink-0 rounded-lg border-2 border-border object-cover"
             />
           ) : (
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-mining-100 bg-mining-900 text-lg font-bold text-white">
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-copper-400/35 bg-mining-950 font-display text-lg font-bold text-copper-400">
               {iniciales}
             </div>
           )}
@@ -165,13 +168,13 @@ export function CredencialVerificacion({ resultado }: CredencialVerificacionProp
         </div>
 
         {/* Tabla compacta de estado documental */}
-        <div className="mt-4 overflow-x-auto rounded-xl border border-border">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border">
           <table
             className="w-full border-collapse text-left text-sm"
             data-testid="tabla-documentos"
           >
             <thead>
-              <tr className="border-b border-border bg-slate-50 text-xs font-semibold text-muted-foreground">
+              <tr className="border-b border-border bg-mining-50 text-xs font-semibold text-muted-foreground">
                 <th className="px-3 py-2.5">Documento</th>
                 <th className="px-3 py-2.5">Vigencia</th>
                 <th className="px-3 py-2.5">Revisión</th>
