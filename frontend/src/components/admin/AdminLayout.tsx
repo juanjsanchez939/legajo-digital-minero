@@ -3,10 +3,10 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   DatabaseBackup,
   FileCog,
+  HardHat,
   LogOut,
   Menu,
   ScanLine,
-  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -40,11 +40,11 @@ export function AdminLayout() {
         <div
           aria-hidden="true"
           onClick={() => setMenuAbierto(false)}
-          className="fixed inset-0 z-30 bg-mining-950/45 backdrop-blur-xs lg:hidden print:hidden"
+          className="fixed inset-0 z-30 bg-mining-950/55 backdrop-blur-xs lg:hidden print:hidden"
         />
       )}
 
-      {/* Sidebar único responsive (drawer en < lg, fijo en lg+) */}
+      {/* Sidebar único responsive (Basalto Cordillerano + Cobre) */}
       <aside
         id="admin-sidebar"
         aria-label="Navegación de RRHH"
@@ -56,17 +56,17 @@ export function AdminLayout() {
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-mining-700/45 text-blue-100 shadow-xs"
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-copper-400/40 bg-copper-500/15 text-copper-400"
               aria-hidden="true"
             >
-              <ShieldCheck size={20} strokeWidth={1.75} />
+              <HardHat size={20} strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-tight tracking-tight text-white">
+              <p className="font-display truncate text-sm font-bold leading-tight tracking-tight text-white">
                 Legajo Minero
               </p>
-              <p className="truncate text-[11px] font-medium text-blue-200/80">
-                Panel RRHH · San Juan
+              <p className="truncate text-[11px] font-medium text-stone-400">
+                Panel RRHH — San Juan
               </p>
             </div>
           </div>
@@ -74,7 +74,7 @@ export function AdminLayout() {
             type="button"
             onClick={() => setMenuAbierto(false)}
             aria-label="Cerrar menú"
-            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-blue-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none lg:hidden"
+            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-stone-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-copper-400 focus-visible:outline-none lg:hidden"
           >
             <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -82,13 +82,13 @@ export function AdminLayout() {
 
         {/* Reloj operativo en vivo (hora oficial San Juan) */}
         <div className="px-3 pt-3">
-          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+          <div className="flex items-center justify-between rounded-lg border border-white/10 bg-mining-900/90 px-3 py-2">
             <RelojVivo
               conPulso
-              className="font-mono text-xs font-medium text-blue-100"
+              className="font-mono text-xs font-medium text-stone-200"
             />
-            <span className="text-[10px] font-semibold tracking-wide text-emerald-300 uppercase">
-              SJ · Vivo
+            <span className="font-mono text-[10px] font-semibold text-copper-400">
+              UTC-3 SJ
             </span>
           </div>
         </div>
@@ -102,10 +102,10 @@ export function AdminLayout() {
               onClick={() => setMenuAbierto(false)}
               className={({ isActive }) =>
                 cn(
-                  'group relative flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                  'group relative flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-copper-400',
                   isActive
-                    ? 'border-blue-400/30 bg-mining-600/25 text-white shadow-xs'
-                    : 'border-transparent text-blue-100/80 hover:bg-white/8 hover:text-white'
+                    ? 'border-copper-400/35 bg-copper-500/15 text-white'
+                    : 'border-transparent text-stone-300 hover:bg-white/6 hover:text-white'
                 )
               }
             >
@@ -114,7 +114,7 @@ export function AdminLayout() {
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-blue-400"
+                      className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-sm bg-copper-400"
                     />
                   )}
                   <Icono
@@ -122,8 +122,8 @@ export function AdminLayout() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                     className={cn(
-                      'shrink-0 transition-transform duration-150 group-hover:scale-105',
-                      isActive ? 'text-blue-200' : 'text-blue-200/70'
+                      'shrink-0',
+                      isActive ? 'text-copper-400' : 'text-stone-400 group-hover:text-stone-200'
                     )}
                   />
                   <span>{label}</span>
@@ -137,13 +137,13 @@ export function AdminLayout() {
           <Link
             to="/garita"
             onClick={() => setMenuAbierto(false)}
-            className="group flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm font-medium text-blue-100/80 transition-all duration-150 outline-none hover:bg-white/8 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"
+            className="group flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-sm font-medium text-stone-300 transition-colors duration-150 outline-none hover:bg-white/6 hover:text-white focus-visible:ring-2 focus-visible:ring-copper-400"
           >
             <ScanLine
               size={18}
               strokeWidth={1.75}
               aria-hidden="true"
-              className="text-blue-200/70 transition-transform duration-150 group-hover:scale-105"
+              className="text-stone-400 group-hover:text-copper-400"
             />
             <span>Verificador Garita</span>
           </Link>
@@ -151,11 +151,11 @@ export function AdminLayout() {
 
         <div className="border-t border-white/10 p-3">
           {usuario && (
-            <div className="mb-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+            <div className="mb-2.5 rounded-lg border border-white/10 bg-mining-900/90 px-3 py-2.5">
               <p className="truncate text-sm font-semibold text-white">
                 {usuario.nombreCompleto}
               </p>
-              <p className="truncate text-xs text-blue-200/75">
+              <p className="truncate font-mono text-xs text-stone-400">
                 {usuario.email}
               </p>
             </div>
@@ -163,7 +163,7 @@ export function AdminLayout() {
           <button
             type="button"
             onClick={() => void cerrarSesion()}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-white transition-all duration-150 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-[0.98]"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-stone-200 transition-colors duration-150 hover:border-copper-400/40 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-copper-400 focus-visible:outline-none active:scale-[0.98]"
           >
             <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
             <span>Cerrar sesión</span>
@@ -173,7 +173,7 @@ export function AdminLayout() {
 
       {/* Contenedor derecho: topbar móvil + contenido principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-4 py-3 shadow-2xs backdrop-blur-md lg:hidden print:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 px-4 py-3 backdrop-blur-md lg:hidden print:hidden">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -181,16 +181,16 @@ export function AdminLayout() {
               aria-label="Abrir menú"
               aria-expanded={menuAbierto}
               aria-controls="admin-sidebar"
-              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <span className="text-sm font-semibold text-foreground">
+            <span className="font-display text-sm font-bold text-foreground">
               Legajo Minero
             </span>
           </div>
           {usuario && (
-            <span className="max-w-40 truncate text-xs text-muted-foreground">
+            <span className="max-w-40 truncate font-mono text-xs text-muted-foreground">
               {usuario.email}
             </span>
           )}

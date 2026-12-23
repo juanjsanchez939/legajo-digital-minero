@@ -51,7 +51,7 @@ export default function Dashboard() {
     <div className="flex flex-col gap-4">
       {/* Barra de conexión + reloj vivo anti-captura */}
       <div
-        className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs shadow-2xs"
+        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs"
         data-testid="barra-estado"
       >
         <span
@@ -99,7 +99,7 @@ export default function Dashboard() {
 
       <Link
         to="/documentos"
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-all duration-150 hover:bg-mining-800 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:scale-[0.98]"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-copper-500 px-5 text-sm font-semibold text-white shadow-2xs transition-colors duration-150 hover:bg-copper-600 focus-visible:ring-3 focus-visible:ring-copper-400/45 focus-visible:outline-none active:scale-[0.98]"
       >
         <Upload size={17} strokeWidth={1.75} aria-hidden="true" />
         <span>Cargar nuevo documento</span>

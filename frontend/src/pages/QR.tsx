@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Download, Share2, ShieldCheck } from 'lucide-react';
+import { Download, HardHat, Share2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { obtenerSnapshot } from '@/lib/offlineDb';
 import { RelojVivo } from '@/components/layout/RelojVivo';
@@ -64,51 +64,70 @@ export default function QR() {
 
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center gap-4">
-      {/* Credencial tipo Wallet Pass de alto contraste para escaneo en garita */}
-      <section className="w-full overflow-hidden rounded-2xl border border-mining-800 bg-mining-950 text-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+      {/* Credencial física digital Cordillera Industrial para garita */}
+      <section className="bg-console-grid w-full overflow-hidden rounded-xl border border-mining-800 bg-mining-950 text-white shadow-xl">
+        <div className="bg-safety-stripe h-1.5 w-full" aria-hidden="true" />
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
           <div className="flex items-center gap-2">
-            <ShieldCheck
+            <HardHat
               size={18}
               strokeWidth={1.75}
               aria-hidden="true"
-              className="text-blue-200"
+              className="text-copper-400"
             />
-            <h2 className="text-sm font-bold tracking-tight text-white">
+            <h2 className="font-display text-sm font-bold tracking-tight text-white">
               Mi código QR
             </h2>
           </div>
           <RelojVivo
             conFecha
             conPulso
-            className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-xs font-medium text-blue-50"
+            className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-xs font-medium text-stone-200"
           />
         </div>
 
         <div className="flex flex-col items-center px-6 py-6">
-          {/* Quiet zone blanca pura para lectura fiable con cámara en garita */}
-          <div
-            ref={contenedorRef}
-            className="rounded-2xl bg-white p-5 shadow-lg ring-4 ring-white/15"
-          >
-            <QRCodeSVG
-              value={urlVerificacion}
-              size={220}
-              level="M"
-              bgColor="#ffffff"
-              fgColor="#07182f"
+          {/* Quiet zone blanca pura con marcas de encuadre en cobre */}
+          <div className="relative p-1.5">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 size-3.5 border-t-2 border-l-2 border-copper-400"
             />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 size-3.5 border-t-2 border-r-2 border-copper-400"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 size-3.5 border-b-2 border-l-2 border-copper-400"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 bottom-0 size-3.5 border-r-2 border-b-2 border-copper-400"
+            />
+            <div
+              ref={contenedorRef}
+              className="rounded-lg bg-white p-5 shadow-md"
+            >
+              <QRCodeSVG
+                value={urlVerificacion}
+                size={220}
+                level="M"
+                bgColor="#ffffff"
+                fgColor="#14181f"
+              />
+            </div>
           </div>
 
-          <div className="mt-5 text-center">
-            <p className="text-base font-bold text-white">
+          <div className="mt-5 w-full border-t border-white/10 pt-4 text-center">
+            <p className="font-display text-base font-bold text-white">
               {usuarioEfectivo.nombreCompleto}
             </p>
-            <p className="mt-0.5 font-mono text-sm text-blue-200 tabular-nums">
+            <p className="mt-0.5 font-mono text-sm text-copper-400 tabular-nums">
               DNI: {usuarioEfectivo.dni}
             </p>
             {usuarioEfectivo.especialidad && (
-              <p className="mt-0.5 text-xs text-blue-200/75">
+              <p className="mt-0.5 text-xs text-stone-400">
                 {usuarioEfectivo.especialidad}
               </p>
             )}
@@ -117,7 +136,7 @@ export default function QR() {
       </section>
 
       <div className="flex w-full gap-2.5">
-        <Button onClick={descargar} size="lg" className="flex-1">
+        <Button onClick={descargar} variant="copper" size="lg" className="flex-1">
           <Download size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>Descargar QR</span>
         </Button>

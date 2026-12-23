@@ -18,7 +18,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="sticky bottom-0 z-20 border-t border-border bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,46,90,0.06)] backdrop-blur-md"
+      className="sticky bottom-0 z-20 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
       <ul className="mx-auto flex max-w-3xl items-stretch justify-around px-1">
         {items.map(({ to, label, icon: Icono }) => (
@@ -27,9 +27,9 @@ export function BottomNav() {
               to={to}
               className={({ isActive }) =>
                 cn(
-                  'relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-95',
+                  'relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-95',
                   isActive
-                    ? 'font-semibold text-mining-900'
+                    ? 'font-semibold text-foreground'
                     : 'font-medium text-muted-foreground hover:text-foreground'
                 )
               }
@@ -39,13 +39,14 @@ export function BottomNav() {
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-mining-900"
+                      className="absolute top-0 left-1/2 h-[3px] w-9 -translate-x-1/2 rounded-b-sm bg-copper-500"
                     />
                   )}
                   <span className="relative flex items-center justify-center">
                     <Icono
                       size={20}
                       strokeWidth={isActive ? 2.1 : 1.75}
+                      className={isActive ? 'text-copper-600' : undefined}
                       aria-hidden="true"
                     />
                     {label === 'Alertas' && (

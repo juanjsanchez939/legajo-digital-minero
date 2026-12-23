@@ -77,7 +77,7 @@ export function TablaPadron({ items }: TablaPadronProps) {
             >
               <TableCell>
                 <div className="flex items-center gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-mining-900 text-xs font-bold text-white shadow-2xs">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-copper-400/30 bg-mining-950 font-display text-xs font-bold text-copper-400">
                     {iniciales(trabajador.nombreCompleto)}
                   </span>
                   <div className="min-w-0">
@@ -102,7 +102,7 @@ export function TablaPadron({ items }: TablaPadronProps) {
               <TableCell>
                 <div className="flex w-36 flex-col gap-1.5">
                   <div
-                    className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80"
+                    className="flex h-1.5 w-full overflow-hidden rounded-sm bg-mining-100"
                     aria-hidden="true"
                   >
                     {pctV > 0 && (
