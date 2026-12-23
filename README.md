@@ -12,7 +12,7 @@ un código QR dinámico, incluso sin señal en alta montaña.
 > `docker-compose.yml`, `.env.example`; validada localmente con publish + build +
 > `vite preview`, pendiente `docker compose` en el VPS) y prueba de rendimiento
 > RNF 03 (500 trabajadores / 2.000 documentos, 3 endpoints < 3 s).
-> Backend: 153 tests; Frontend: 201 tests (46 suites).
+> Backend: 153 tests; Frontend: 210 tests (49 suites).
 > Modernización UI completada en `main`: Etapas 1–5 integradas (Design System, Acceso/Garita, PWA del trabajador, Panel Web Empresarial de RRHH y Pulido Enterprise con code-splitting), *Andean Operations Console*, escáner QR con cámara/imagen en `/garita`, acceso separado (`/login` y `/admin/login`), alta de trabajadores exclusiva por RRHH y página `/restablecer`.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
@@ -193,7 +193,7 @@ dotnet test              # 153 tests (incluye RendimientoTests: 500 trabajadores
 
 ```powershell
 cd frontend
-npm run test -- --run   # 201 tests (Vitest + React Testing Library)
+npm run test -- --run   # 210 tests (Vitest + React Testing Library)
 npm run lint            # ESLint
 npm run build           # tsc -b + vite build + service worker
 ```
