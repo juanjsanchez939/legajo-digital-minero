@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: 'LegajoMinero',
         description:
           'Billetera digital de acreditación minera para trabajadores de San Juan.',
-        theme_color: '#0f2e5a',
-        background_color: '#ffffff',
+        theme_color: '#14181f',
+        background_color: '#f5f4f0',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

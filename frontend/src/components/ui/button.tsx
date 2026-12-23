@@ -8,16 +8,18 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground shadow-xs hover:bg-mining-800',
+          'bg-primary text-primary-foreground shadow-2xs hover:bg-mining-800',
+        copper:
+          'bg-copper-500 text-white shadow-2xs hover:bg-copper-600 focus-visible:ring-copper-400/45',
         outline:
-          'border-border bg-card text-foreground shadow-2xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted',
+          'border-border bg-card text-foreground hover:border-mining-700/40 hover:bg-muted/70 hover:text-foreground aria-expanded:bg-muted',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-mining-100/80 aria-expanded:bg-secondary',
+          'bg-secondary text-secondary-foreground hover:bg-mining-100 aria-expanded:bg-secondary',
         ghost:
           'text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted',
         destructive:
-          'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:border-destructive focus-visible:ring-destructive/30',
-        link: 'text-primary underline-offset-4 hover:underline active:scale-100',
+          'bg-destructive text-destructive-foreground shadow-2xs hover:bg-destructive/90 focus-visible:border-destructive focus-visible:ring-destructive/30',
+        link: 'text-copper-600 underline-offset-4 hover:underline active:scale-100',
       },
       size: {
         default:

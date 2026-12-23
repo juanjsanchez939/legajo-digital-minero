@@ -86,7 +86,7 @@ export function StatusBadge({
       data-slot="status-badge"
       data-status={status}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-md border font-semibold whitespace-nowrap',
         size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs',
         TONO_CLASES[config.tono],
         className

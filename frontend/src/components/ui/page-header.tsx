@@ -28,7 +28,7 @@ export function PageHeader({
       <div className="flex min-w-0 items-start gap-3">
         {Icon && (
           <div
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-mining-100 bg-mining-50 text-mining-900"
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-copper-400/35 bg-copper-50 text-copper-600"
             aria-hidden="true"
           >
             <Icon size={20} strokeWidth={1.75} />
