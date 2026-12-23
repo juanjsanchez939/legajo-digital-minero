@@ -12,7 +12,7 @@ un código QR dinámico, incluso sin señal en alta montaña.
 > `docker-compose.yml`, `.env.example`; validada localmente con publish + build +
 > `vite preview`, pendiente `docker compose` en el VPS) y prueba de rendimiento
 > RNF 03 (500 trabajadores / 2.000 documentos, 3 endpoints < 3 s).
-> Backend: 153 tests; Frontend: 210 tests (49 suites).
+> Backend: 153 tests; Frontend: 216 tests (51 suites).
 > Modernización UI completada en `main`: Etapas 1–5 integradas (Design System, Acceso/Garita, PWA del trabajador, Panel Web Empresarial de RRHH y Pulido Enterprise con code-splitting), *Andean Operations Console*, escáner QR con cámara/imagen en `/garita`, acceso separado (`/login` y `/admin/login`), alta de trabajadores exclusiva por RRHH y página `/restablecer`.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
@@ -161,7 +161,7 @@ npm run dev
 ```
 
 La PWA queda en <http://localhost:5173> y el proxy `/api` apunta al backend.
-- **Empleados:** ingresan por `/login` (alta exclusiva gestionada por RRHH, sin autorregistro público) y acceden a `/dashboard`, `/documentos`, `/alertas`, `/qr` y `/perfil`. La recuperación de clave se completa en `/restablecer?token=...`.
+- **Empleados:** ingresan por `/login` (acceso exclusivo móvil `< 1024 px`; en PC muestra pantalla con QR escaneable, envío por WhatsApp y copia de enlace para abrir e instalar la PWA en el celular). El alta es gestionada por RRHH y la recuperación de clave se completa en `/restablecer?token=...`.
 - **RRHH (`ADMINISTRADOR`):** ingresan por `/admin/login` (p. ej. `rrhh@legajominero.com.ar`, creado por el seeder) y aterrizan en el **Panel de RRHH** (`/admin`).
 - **Garita pública:** `/garita` permite verificación por DNI y escáner QR con cámara en vivo o desde imagen, además de la vista directa `/verificacion/:qrToken`.
 
@@ -193,7 +193,7 @@ dotnet test              # 153 tests (incluye RendimientoTests: 500 trabajadores
 
 ```powershell
 cd frontend
-npm run test -- --run   # 210 tests (Vitest + React Testing Library)
+npm run test -- --run   # 216 tests (Vitest + React Testing Library)
 npm run lint            # ESLint
 npm run build           # tsc -b + vite build + service worker
 ```

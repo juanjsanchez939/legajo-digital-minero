@@ -18,7 +18,7 @@ npm run dev        # http://localhost:5173
 ## Tests y build
 
 ```powershell
-npm run test -- --run   # 210 tests en 49 suites (Vitest + React Testing Library + jsdom)
+npm run test -- --run   # 216 tests en 51 suites (Vitest + React Testing Library + jsdom)
 npm run test            # modo watch
 npm run lint            # oxlint (0 warnings, 0 errors)
 npm run build           # tsc -b && vite build && service worker (vite-plugin-pwa)
@@ -35,7 +35,7 @@ src/
 │  ├ ui/            # Design System (@base-ui/react + Tailwind v4): button, input, select,
 │  │                # textarea, card, dialog, confirm-dialog, badge, status-badge,
 │  │                # alert-banner, empty-state, skeleton, page-header, table, toast
-│  ├ auth/          # AuthGuard (solo-lectura offline) y AuthShell (split-screen corporativo)
+│  ├ auth/          # AuthGuard (solo-lectura offline), SoloMovilGuard, PantallaSoloMovil y AuthShell
 │  ├ layout/        # Header, BottomNav, OfflineIndicator, RelojVivo, InstallButton, AppLayout
 │  ├ dashboard/     # TarjetaSemaforo, ContadoresRapidos, ListaPrioritaria, ResumenDocumental
 │  ├ documentos/    # ListaDocumentos, ModalCargaDocumento, VisorArchivo
@@ -53,6 +53,7 @@ src/
 │  ├ useAlertas.ts      # bandeja + marcar leída/leídas
 │  ├ useOfflineSync.ts  # sync automática al volver la conexión (debounce 300 ms)
 │  ├ useEscapeClose.ts  # cierre de modales con tecla Escape
+│  ├ useEsEscritorio.ts # detección reactiva de viewport de escritorio (>= 1024px)
 │  └ usePadron.ts, useLegajoDetalle.ts, useTiposAdmin.ts, useBackups.ts  # panel RRHH
 ├─ lib/
 │  ├ apiClient.ts   # fetch wrapper: auth, refresh en 401 (opt-out), OfflineError, 204, FormData
@@ -90,10 +91,11 @@ recalculando el estado de vigencia con la fecha local de San Juan.
 
 | Ruta | Acceso |
 |---|---|
-| `/login`, `/recuperar`, `/restablecer` | Público (acceso de empleados; el alta es exclusiva por RRHH) |
+| `/login` | Público — **solo móvil (`< 1024 px`)** vía `SoloMovilGuard` (en PC muestra QR + WhatsApp para pasar al celular) |
+| `/recuperar`, `/restablecer` | Público (disponible en móvil y PC para empleados y RRHH) |
 | `/admin/login` | Público (acceso exclusivo de RRHH con validación por rol) |
 | `/verificacion/:qrToken`, `/garita` | Público (garita con búsqueda por DNI y escáner QR en vivo/imagen, rate-limited en backend) |
-| `/dashboard`, `/documentos`, `/alertas`, `/qr`, `/perfil` | AuthGuard + RedireccionPorRol (online o solo-lectura offline; un ADMINISTRADOR va a `/admin`) |
+| `/dashboard`, `/documentos`, `/alertas`, `/qr`, `/perfil` | AuthGuard + RedireccionPorRol + **SoloMovilGuard** (online o solo-lectura offline; un ADMINISTRADOR va a `/admin`) |
 | `/admin`, `/admin/trabajadores/:id`, `/admin/tipos`, `/admin/backups` | AdminGuard (solo rol `ADMINISTRADOR`, online) |
 
 ## Panel de RRHH (`/admin`)
