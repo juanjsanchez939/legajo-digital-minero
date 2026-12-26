@@ -16,7 +16,7 @@ export function BadgeNoLeidas({
       data-testid="badge-no-leidas"
       aria-label={`${cantidad} alertas sin leer`}
       className={cn(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-signal-red px-1.5 text-[11px] font-bold text-white tabular-nums ring-2 ring-white',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-signal-red px-1.5 font-mono text-[11px] font-semibold text-white tabular-nums ring-2 ring-card',
         className
       )}
     >
