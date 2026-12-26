@@ -57,7 +57,7 @@ export function ListaDocumentos({
         return (
           <li
             key={documento.idDocumento}
-            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-2xs transition-colors hover:border-mining-700/25 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-copper-500/45 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -65,13 +65,13 @@ export function ListaDocumentos({
                   {documento.tipoNombre}
                 </p>
                 {documento.obligatorio && (
-                  <span className="rounded-md bg-mining-50 px-1.5 py-0.5 text-[11px] font-medium text-mining-800">
+                  <span className="rounded-sm border border-copper-400/35 bg-copper-50 px-1.5 py-0.5 text-[11px] font-semibold text-copper-700">
                     Obligatorio
                   </span>
                 )}
               </div>
 
-              <p className="truncate text-xs text-muted-foreground tabular-nums">
+              <p className="truncate font-mono text-xs text-muted-foreground tabular-nums">
                 {documento.tieneVencimiento && documento.fechaVencimiento
                   ? `Vence: ${formatearFecha(documento.fechaVencimiento)}`
                   : 'Sin vencimiento'}{' '}
