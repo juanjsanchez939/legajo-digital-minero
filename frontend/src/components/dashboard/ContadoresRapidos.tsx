@@ -14,7 +14,7 @@ export function ContadoresRapidos({
   return (
     <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
       <div
-        className="flex flex-col items-center rounded-xl border border-border border-t-3 border-t-signal-green bg-card p-3 text-center shadow-2xs"
+        className="flex flex-col items-center rounded-lg border border-border border-t-3 border-t-signal-green bg-card p-3 text-center"
         data-testid="contador-vigentes"
       >
         <CheckCircle2
@@ -23,7 +23,7 @@ export function ContadoresRapidos({
           aria-hidden="true"
           className="mb-1 text-signal-green"
         />
-        <div className="text-2xl font-bold text-signal-green tabular-nums">
+        <div className="font-display text-2xl font-bold text-signal-green tabular-nums">
           {vigentes}
         </div>
         <div className="mt-0.5 text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
@@ -32,7 +32,7 @@ export function ContadoresRapidos({
       </div>
 
       <div
-        className="flex flex-col items-center rounded-xl border border-border border-t-3 border-t-signal-amber bg-card p-3 text-center shadow-2xs"
+        className="flex flex-col items-center rounded-lg border border-border border-t-3 border-t-signal-amber bg-card p-3 text-center"
         data-testid="contador-proximos"
       >
         <Clock
@@ -41,7 +41,7 @@ export function ContadoresRapidos({
           aria-hidden="true"
           className="mb-1 text-signal-amber"
         />
-        <div className="text-2xl font-bold text-signal-amber tabular-nums">
+        <div className="font-display text-2xl font-bold text-signal-amber tabular-nums">
           {proximosRevision}
         </div>
         <div className="mt-0.5 text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
@@ -50,7 +50,7 @@ export function ContadoresRapidos({
       </div>
 
       <div
-        className="flex flex-col items-center rounded-xl border border-border border-t-3 border-t-signal-red bg-card p-3 text-center shadow-2xs"
+        className="flex flex-col items-center rounded-lg border border-border border-t-3 border-t-signal-red bg-card p-3 text-center"
         data-testid="contador-vencidos"
       >
         <AlertTriangle
@@ -59,7 +59,7 @@ export function ContadoresRapidos({
           aria-hidden="true"
           className="mb-1 text-signal-red"
         />
-        <div className="text-2xl font-bold text-signal-red tabular-nums">
+        <div className="font-display text-2xl font-bold text-signal-red tabular-nums">
           {vencidosFaltantes}
         </div>
         <div className="mt-0.5 text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
