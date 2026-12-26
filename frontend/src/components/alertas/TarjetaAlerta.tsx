@@ -27,18 +27,18 @@ export function TarjetaAlerta({
   return (
     <li
       data-testid="tarjeta-alerta"
-      className={`rounded-xl border p-4 shadow-2xs transition-colors ${
+      className={`rounded-lg border p-4 transition-colors ${
         sinLeer
-          ? 'border-border border-l-4 border-l-mining-900 bg-card'
+          ? 'border-border border-l-4 border-l-copper-500 bg-card'
           : 'border-border/70 bg-card/70'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div
-            className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
+            className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md ${
               sinLeer
-                ? 'bg-mining-50 text-mining-900'
+                ? 'border border-copper-400/35 bg-copper-50 text-copper-600'
                 : 'bg-muted text-muted-foreground'
             }`}
             aria-hidden="true"
@@ -55,7 +55,7 @@ export function TarjetaAlerta({
             >
               {alerta.mensaje}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
               {formatearFechaHora(alerta.fechaEnvio)} · {tipo.etiqueta}
               {alerta.documentoNombre ? ` · ${alerta.documentoNombre}` : ''}
             </p>
