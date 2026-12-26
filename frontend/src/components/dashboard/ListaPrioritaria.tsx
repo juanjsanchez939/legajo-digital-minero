@@ -38,8 +38,8 @@ export function ListaPrioritaria({
   return (
     <div className="flex flex-col gap-3">
       {proximos.length > 0 && (
-        <section className="rounded-2xl border border-signal-amber-border bg-card p-4 shadow-2xs">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-signal-amber">
+        <section className="rounded-xl border border-signal-amber-border bg-card p-4">
+          <h3 className="font-display flex items-center gap-2 text-sm font-bold text-signal-amber">
             <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
             <span>Próximos a vencer</span>
           </h3>
@@ -48,13 +48,13 @@ export function ListaPrioritaria({
               <li
                 key={documento.idDocumento}
                 data-testid="item-proximo"
-                className="flex items-center justify-between gap-3 rounded-xl border border-signal-amber-border/70 bg-signal-amber-soft/70 px-3.5 py-2.5 text-sm"
+                className="flex items-center justify-between gap-3 rounded-lg border border-signal-amber-border/70 bg-signal-amber-soft/70 px-3.5 py-2.5 text-sm"
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-foreground">
                     {documento.tipoNombre}
                   </p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
+                  <p className="font-mono text-xs text-muted-foreground tabular-nums">
                     {documento.fechaVencimiento
                       ? `Vence: ${formatearFecha(documento.fechaVencimiento)}`
                       : 'Pendiente de revisión'}
@@ -62,7 +62,7 @@ export function ListaPrioritaria({
                 </div>
                 <Link
                   to="/documentos"
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-card px-2.5 py-1.5 text-xs font-semibold text-mining-800 shadow-2xs ring-1 ring-border transition-colors hover:bg-mining-50"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-copper-400/40 bg-card px-2.5 py-1.5 text-xs font-semibold text-copper-700 transition-colors hover:bg-copper-50"
                 >
                   <span>Actualizar</span>
                   <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
@@ -75,10 +75,10 @@ export function ListaPrioritaria({
 
       {(criticos.length > 0 || documentosFaltantes.length > 0) && (
         <section
-          className="rounded-2xl border border-signal-red-border bg-signal-red-soft/60 p-4 shadow-2xs"
+          className="rounded-xl border border-signal-red-border bg-signal-red-soft/60 p-4"
           data-testid="lista-vencidos"
         >
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-signal-red">
+          <h3 className="font-display flex items-center gap-2 text-sm font-bold text-signal-red">
             <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" />
             <span>Vencidos / Observados / Faltantes</span>
           </h3>
@@ -86,13 +86,13 @@ export function ListaPrioritaria({
             {criticos.map((documento) => (
               <li
                 key={documento.idDocumento}
-                className="flex items-center justify-between gap-3 rounded-xl border border-signal-red-border/80 bg-card px-3.5 py-2.5 text-sm shadow-2xs"
+                className="flex items-center justify-between gap-3 rounded-lg border border-signal-red-border/80 bg-card px-3.5 py-2.5 text-sm"
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-signal-red">
                     {documento.tipoNombre}
                   </p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
+                  <p className="font-mono text-xs text-muted-foreground tabular-nums">
                     {documento.estado === 'VENCIDO'
                       ? `VENCIDO${documento.fechaVencimiento ? ` ${formatearFecha(documento.fechaVencimiento)}` : ''}`
                       : `OBSERVADO POR RRHH${documento.observacionRrhh ? `: ${documento.observacionRrhh}` : ''}`}
@@ -100,7 +100,7 @@ export function ListaPrioritaria({
                 </div>
                 <Link
                   to="/documentos"
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-signal-red-soft px-2.5 py-1.5 text-xs font-semibold text-signal-red ring-1 ring-signal-red-border transition-colors hover:bg-signal-red hover:text-white"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-signal-red-soft px-2.5 py-1.5 text-xs font-semibold text-signal-red ring-1 ring-signal-red-border transition-colors hover:bg-signal-red hover:text-white"
                 >
                   <span>Renovar</span>
                   <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
@@ -110,7 +110,7 @@ export function ListaPrioritaria({
             {documentosFaltantes.map((tipo) => (
               <li
                 key={`faltante-${tipo.idTipoDocumento}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-signal-red-border/80 bg-card px-3.5 py-2.5 text-sm shadow-2xs"
+                className="flex items-center justify-between gap-3 rounded-lg border border-signal-red-border/80 bg-card px-3.5 py-2.5 text-sm"
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-signal-red">
@@ -122,7 +122,7 @@ export function ListaPrioritaria({
                 </div>
                 <Link
                   to="/documentos"
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-signal-red-soft px-2.5 py-1.5 text-xs font-semibold text-signal-red ring-1 ring-signal-red-border transition-colors hover:bg-signal-red hover:text-white"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-signal-red-soft px-2.5 py-1.5 text-xs font-semibold text-signal-red ring-1 ring-signal-red-border transition-colors hover:bg-signal-red hover:text-white"
                 >
                   <span>Cargar</span>
                   <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
