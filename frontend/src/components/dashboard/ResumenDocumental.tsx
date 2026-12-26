@@ -28,7 +28,7 @@ const ESTILOS_ESTADO: Record<
   VENCIDO: { barra: 'bg-signal-red', badgeStatus: 'VENCIDO', etiqueta: 'Vencido' },
   OBSERVADO: { barra: 'bg-signal-red', badgeStatus: 'OBSERVADO', etiqueta: 'Observado' },
   FALTANTE: { barra: 'bg-signal-red', badgeStatus: 'FALTANTE', etiqueta: 'Faltante' },
-  SIN_CARGAR: { barra: 'bg-slate-300', etiqueta: 'Sin cargar' },
+  SIN_CARGAR: { barra: 'bg-border', etiqueta: 'Sin cargar' },
 };
 
 function estadoDeFila(
@@ -78,17 +78,17 @@ export function ResumenDocumental({
 }: ResumenDocumentalProps) {
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+      className="overflow-hidden rounded-xl border border-border bg-card"
       data-testid="resumen-documental"
     >
-      <div className="flex items-center gap-2 border-b border-border bg-slate-50/80 px-4 py-3">
+      <div className="flex items-center gap-2 border-b border-border bg-mining-50 px-4 py-3">
         <FileText
           size={16}
           strokeWidth={1.75}
           aria-hidden="true"
-          className="text-mining-800"
+          className="text-copper-600"
         />
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="font-display text-sm font-bold text-foreground">
           Resumen documental
         </h3>
       </div>
@@ -107,7 +107,7 @@ export function ResumenDocumental({
               className="flex items-center gap-3 py-3"
             >
               <span
-                className={`h-10 w-1.5 shrink-0 rounded-full ${estilos.barra}`}
+                className={`h-10 w-1 shrink-0 rounded-sm ${estilos.barra}`}
                 aria-hidden="true"
               />
               <div className="min-w-0 flex-1">
@@ -119,7 +119,7 @@ export function ResumenDocumental({
                     </span>
                   )}
                 </p>
-                <p className="truncate text-xs text-muted-foreground tabular-nums">
+                <p className="truncate font-mono text-xs text-muted-foreground tabular-nums">
                   {detalle}
                 </p>
               </div>
@@ -131,13 +131,13 @@ export function ResumenDocumental({
                     size="sm"
                   />
                 ) : (
-                  <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                     {estilos.etiqueta}
                   </span>
                 )}
                 <Link
                   to="/documentos"
-                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-mining-800 hover:text-mining-950 hover:underline"
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-copper-700 hover:text-copper-600 hover:underline"
                 >
                   <span>{documento ? 'Actualizar' : 'Cargar'}</span>
                   <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
