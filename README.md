@@ -12,8 +12,9 @@ un código QR dinámico, incluso sin señal en alta montaña.
 > `docker-compose.yml`, `.env.example`; validada localmente con publish + build +
 > `vite preview`, pendiente `docker compose` en el VPS) y prueba de rendimiento
 > RNF 03 (500 trabajadores / 2.000 documentos, 3 endpoints < 3 s).
-> Backend: 153 tests; Frontend: 216 tests (51 suites).
-> Modernización UI completada en `main`: Etapas 1–5 integradas (Design System, Acceso/Garita, PWA del trabajador, Panel Web Empresarial de RRHH y Pulido Enterprise con code-splitting), *Andean Operations Console*, escáner QR con cámara/imagen en `/garita`, acceso separado (`/login` y `/admin/login`), alta de trabajadores exclusiva por RRHH y página `/restablecer`.
+> Backend: 153 tests; Frontend: 218 tests (52 suites).
+> Modernización UI completada en `main`: identidad **Cordillera Industrial** (Basalto `#14181F`, Piedra Clara `#F5F4F0`, Cobre `#D97706`, `Space Grotesk` / `IBM Plex`), Etapas 1–5 integradas, escáner QR con cámara/imagen en `/garita`, acceso separado (`/login` exclusivo móvil y `/admin/login`), alta de trabajadores exclusiva por RRHH y página `/restablecer`.
+> Producción desplegada en VPS DonWeb con HTTPS (Let's Encrypt): `https://149.34.225.181/`.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
 > [`specs/`](./specs/).
 
@@ -193,7 +194,7 @@ dotnet test              # 153 tests (incluye RendimientoTests: 500 trabajadores
 
 ```powershell
 cd frontend
-npm run test -- --run   # 216 tests (Vitest + React Testing Library)
+npm run test -- --run   # 218 tests (Vitest + React Testing Library)
 npm run lint            # ESLint
 npm run build           # tsc -b + vite build + service worker
 ```
