@@ -128,7 +128,7 @@ export default function Documentos() {
         title="Mis documentos"
         subtitle="Certificados cargados, estado de vigencia y revisión de RRHH."
         actions={
-          <Button onClick={abrirCarga} disabled={isOffline || loading}>
+          <Button variant="copper" onClick={abrirCarga} disabled={isOffline || loading}>
             <Upload size={15} strokeWidth={1.75} aria-hidden="true" />
             <span>Cargar / Renovar documento</span>
           </Button>
@@ -150,10 +150,10 @@ export default function Documentos() {
               onClick={() => setFiltro(item.id)}
               aria-pressed={filtro === item.id}
               className={cn(
-                'shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'shrink-0 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 filtro === item.id
-                  ? 'border-mining-900 bg-mining-900 text-white'
-                  : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                  ? 'border-copper-500 bg-copper-500 text-white'
+                  : 'border-border bg-card text-muted-foreground hover:border-copper-400/45 hover:bg-copper-50/60 hover:text-foreground'
               )}
             >
               {item.label}
