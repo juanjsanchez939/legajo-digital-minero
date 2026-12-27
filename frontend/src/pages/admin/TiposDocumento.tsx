@@ -108,7 +108,7 @@ export default function TiposDocumento() {
         title="Tipos de documento"
         subtitle="Catálogo de certificados obligatorios y opcionales exigidos en el legajo."
         actions={
-          <Button type="button" size="sm" onClick={abrirNuevo}>
+          <Button type="button" variant="copper" size="sm" onClick={abrirNuevo}>
             <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
             <span>Nuevo tipo</span>
           </Button>
@@ -153,9 +153,13 @@ export default function TiposDocumento() {
                   {tipo.descripcion ?? '—'}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={tipo.obligatorio ? 'secondary' : 'outline'}>
-                    {tipo.obligatorio ? 'Sí' : 'No'}
-                  </Badge>
+                  {tipo.obligatorio ? (
+                    <span className="inline-flex rounded-sm border border-copper-400/35 bg-copper-50 px-2 py-0.5 text-[11px] font-semibold text-copper-700">
+                      Sí
+                    </span>
+                  ) : (
+                    <Badge variant="outline">No</Badge>
+                  )}
                 </TableCell>
                 <TableCell className="font-mono text-xs tabular-nums">
                   {tipo.diasAviso}
