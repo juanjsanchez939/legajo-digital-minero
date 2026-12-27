@@ -65,6 +65,7 @@ export default function Backups() {
         actions={
           <Button
             type="button"
+            variant="copper"
             size="sm"
             disabled={ejecutando}
             onClick={() => void ejecutarRespaldo()}
@@ -92,51 +93,51 @@ export default function Backups() {
 
       {backups.length > 0 && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
             <div>
               <p className="text-xs font-medium text-muted-foreground">
                 Total de respaldos
               </p>
-              <p className="mt-1 text-2xl font-bold text-foreground tabular-nums">
+              <p className="font-display mt-1 text-2xl font-bold text-foreground tabular-nums">
                 {backups.length}
               </p>
             </div>
             <div
-              className="flex size-9 items-center justify-center rounded-lg bg-mining-50 text-mining-900"
+              className="flex size-9 items-center justify-center rounded-md border border-copper-400/35 bg-copper-50 text-copper-600"
               aria-hidden="true"
             >
               <HardDrive size={18} strokeWidth={1.75} />
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
             <div>
               <p className="text-xs font-medium text-muted-foreground">
                 Exitosos
               </p>
-              <p className="mt-1 text-2xl font-bold text-signal-green tabular-nums">
+              <p className="font-display mt-1 text-2xl font-bold text-signal-green tabular-nums">
                 {exitosos}
               </p>
             </div>
             <div
-              className="flex size-9 items-center justify-center rounded-lg bg-signal-green-soft text-signal-green"
+              className="flex size-9 items-center justify-center rounded-md bg-signal-green-soft text-signal-green"
               aria-hidden="true"
             >
               <CheckCircle2 size={18} strokeWidth={1.75} />
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
             <div>
               <p className="text-xs font-medium text-muted-foreground">
                 Fallidos
               </p>
-              <p className="mt-1 text-2xl font-bold text-signal-red tabular-nums">
+              <p className="font-display mt-1 text-2xl font-bold text-signal-red tabular-nums">
                 {fallidos}
               </p>
             </div>
             <div
-              className="flex size-9 items-center justify-center rounded-lg bg-signal-red-soft text-signal-red"
+              className="flex size-9 items-center justify-center rounded-md bg-signal-red-soft text-signal-red"
               aria-hidden="true"
             >
               <XCircle size={18} strokeWidth={1.75} />
