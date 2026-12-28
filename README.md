@@ -7,12 +7,12 @@ un código QR dinámico, incluso sin señal en alta montaña.
 > **Estado:** Día 15 de 15 — Parte 5 completada: Panel Web de RRHH en `/admin`
 > (padrón con métricas, filtros, export CSV y nómina imprimible; detalle del
 > legajo con validar/observar, baja/reactivar, notificación y carga delegada;
-> tipos de documento y backups), configuración de despliegue lista
+> tipos de documento y backups), configuración de despliegue
 > (`backend/Dockerfile`, `frontend/Dockerfile`, `deploy/nginx.conf`,
-> `docker-compose.yml`, `.env.example`; validada localmente con publish + build +
-> `vite preview`, pendiente `docker compose` en el VPS) y prueba de rendimiento
+> `docker-compose.yml`, `.env.example`) validada localmente (publish + build +
+> `vite preview`) y probada con `docker compose` en WSL, y prueba de rendimiento
 > RNF 03 (500 trabajadores / 2.000 documentos, 3 endpoints < 3 s).
-> Backend: 153 tests; Frontend: 218 tests (52 suites).
+> Backend: 153 tests; Frontend: 223 tests (53 suites).
 > Modernización UI completada en `main`: identidad **Cordillera Industrial** (Basalto `#14181F`, Piedra Clara `#F5F4F0`, Cobre `#D97706`, `Space Grotesk` / `IBM Plex`), Etapas 1–5 integradas, escáner QR con cámara/imagen en `/garita`, acceso separado (`/login` exclusivo móvil y `/admin/login`), alta de trabajadores exclusiva por RRHH y página `/restablecer`.
 > Producción desplegada en VPS DonWeb con HTTPS (Let's Encrypt): `https://149.34.225.181/`.
 > La documentación funcional está en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md) y
@@ -176,10 +176,9 @@ cp .env.example .env    # completar secretos
 docker compose up -d --build
 ```
 
-`docker compose` todavía no se ejecutó en la máquina de desarrollo (sin Docker):
-se validó localmente con `dotnet publish -c Release`, `npm run build`, la API
-publicada y `vite preview` con proxy `/api`. Ver [`deploy/README.md`](./deploy/README.md)
-para SSL, volúmenes y variables.
+Producción **desplegada en el VPS DonWeb con HTTPS (Let's Encrypt)**:
+`https://149.34.225.181/`. El `docker compose` se probó en WSL Ubuntu y en el
+VPS; ver [`deploy/README.md`](./deploy/README.md) para SSL, volúmenes y variables.
 
 ### 4. Pruebas
 
@@ -194,7 +193,7 @@ dotnet test              # 153 tests (incluye RendimientoTests: 500 trabajadores
 
 ```powershell
 cd frontend
-npm run test -- --run   # 218 tests (Vitest + React Testing Library)
+npm run test -- --run   # 223 tests (Vitest + React Testing Library)
 npm run lint            # ESLint
 npm run build           # tsc -b + vite build + service worker
 ```

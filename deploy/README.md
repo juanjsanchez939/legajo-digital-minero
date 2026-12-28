@@ -1,9 +1,9 @@
 # Despliegue — DonWeb Cloud Server (VPS)
 
-Configuración lista para producción. **Todavía no se desplegó en el VPS ni se
-corrió `docker compose` en la máquina de desarrollo** (no hay Docker instalado):
-la validación local fue `dotnet publish -c Release` + `npm run build` + API
-publicada + `vite preview` con el proxy `/api`.
+Configuración de producción **desplegada en el VPS DonWeb con HTTPS
+(Let's Encrypt): `https://149.34.225.181/`**. El `docker compose` se validó
+en WSL Ubuntu (db healthy, api migrada + seeder, web en :80, smoke Playwright)
+y luego en el VPS con Nginx y certificados.
 
 ## Archivos
 
