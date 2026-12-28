@@ -83,7 +83,7 @@ export async function apiFetch<T>(
     
     return await response.json();
   } catch (error) {
-    if (error instanceof TypeError && error.message.includes('fetch')) {
+    if (error instanceof TypeError) {
       throw new OfflineError();
     }
     throw error;
@@ -117,7 +117,7 @@ export async function apiFetchBlob(url: string): Promise<Blob> {
 
     return await response.blob();
   } catch (error) {
-    if (error instanceof TypeError && error.message.includes('fetch')) {
+    if (error instanceof TypeError) {
       throw new OfflineError();
     }
     throw error;

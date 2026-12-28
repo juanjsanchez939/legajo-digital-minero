@@ -34,6 +34,15 @@ describe('apiFetch', () => {
     await expect(apiFetch('/api/test')).rejects.toThrow(OfflineError);
   });
 
+  it('debe lanzar OfflineError con un TypeError de red de Safari (mensaje distinto a fetch)', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockRejectedValue(new TypeError('The string did not match the expected pattern.'));
+    globalThis.fetch = mockFetch;
+
+    await expect(apiFetch('/api/test')).rejects.toThrow(OfflineError);
+  });
+
   it('debe lanzar Error si la respuesta no es ok', async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: false,
