@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, OfflineError } from '@/lib/apiClient';
 import { obtenerSnapshot } from '@/lib/offlineDb';
+import { validarFechaDispositivo } from '@/lib/semaforo';
 import { useOffline } from '@/contexts/OfflineContext';
 import type { Alerta, MisAlertasResponse } from '@/types';
 
@@ -26,6 +27,12 @@ export function useAlertas(): UseAlertasResult {
     const snapshot = await obtenerSnapshot();
     if (!snapshot) {
       setError('No hay datos guardados para ver sin conexión');
+      return;
+    }
+    const validacion = validarFechaDispositivo(snapshot.ultimaSyncServidor);
+    if (!validacion.valido) {
+      setAlertas([]);
+      setError(validacion.error ?? 'La fecha del dispositivo no es válida');
       return;
     }
     setAlertas(snapshot.alertas);

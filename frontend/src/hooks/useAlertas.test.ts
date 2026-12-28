@@ -124,6 +124,19 @@ describe('useAlertas', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
+  it('offline con fecha manipulada: bloquea con error y no muestra alertas', async () => {
+    setOnline(false);
+    const snapshot = makeSnapshot([alertaSinLeer]);
+    snapshot.ultimaSyncServidor = new Date(Date.now() + 86400_000).toISOString();
+    await guardarSnapshot(snapshot);
+
+    const { result } = renderHook(() => useAlertas(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toContain('fecha');
+    expect(result.current.alertas).toHaveLength(0);
+  });
+
   it('offline sin snapshot: expone error', async () => {
     setOnline(false);
 
