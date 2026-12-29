@@ -36,16 +36,18 @@ export function ModalObservar({ onCerrar, onConfirmar }: ModalObservarProps) {
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-t-2xl border border-border bg-card p-5 shadow-xl animate-fade-up sm:rounded-2xl">
+      <div className="w-full max-w-md overflow-hidden rounded-t-xl border border-border bg-card shadow-xl animate-fade-up sm:rounded-xl">
+        <div className="bg-safety-stripe h-1 w-full" aria-hidden="true" />
+        <div className="p-5">
         <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
           <div className="flex items-center gap-2.5">
             <div
-              className="flex size-8 items-center justify-center rounded-lg bg-signal-red-soft text-signal-red"
+              className="flex size-8 items-center justify-center rounded-md border border-signal-red-border bg-signal-red-soft text-signal-red"
               aria-hidden="true"
             >
               <AlertTriangle size={17} strokeWidth={1.75} />
             </div>
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="font-display text-base font-bold text-foreground">
               Observar documento
             </h2>
           </div>
@@ -106,6 +108,7 @@ export function ModalObservar({ onCerrar, onConfirmar }: ModalObservarProps) {
             </Button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );
