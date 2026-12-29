@@ -69,16 +69,18 @@ export function ModalTipoDocumento({
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-t-2xl border border-border bg-card p-5 shadow-xl animate-fade-up sm:rounded-2xl">
+      <div className="overflow-hidden rounded-t-xl border border-border bg-card shadow-xl animate-fade-up sm:w-full sm:max-w-md sm:rounded-xl">
+        <div className="h-1 w-full bg-copper-500" aria-hidden="true" />
+        <div className="p-5">
         <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
           <div className="flex items-center gap-2.5">
             <div
-              className="flex size-8 items-center justify-center rounded-lg bg-mining-50 text-mining-900"
+              className="flex size-8 items-center justify-center rounded-md border border-copper-400/35 bg-copper-50 text-copper-600"
               aria-hidden="true"
             >
               <FileCog size={17} strokeWidth={1.75} />
             </div>
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="font-display text-base font-bold text-foreground">
               {esEdicion ? 'Editar tipo de documento' : 'Nuevo tipo de documento'}
             </h2>
           </div>
@@ -143,7 +145,7 @@ export function ModalTipoDocumento({
                 type="checkbox"
                 checked={obligatorio}
                 onChange={(e) => setObligatorio(e.target.checked)}
-                className="size-4 cursor-pointer rounded accent-mining-900"
+                className="size-4 cursor-pointer rounded accent-copper-500"
               />
               <span>Obligatorio</span>
             </label>
@@ -154,7 +156,7 @@ export function ModalTipoDocumento({
                   type="checkbox"
                   checked={activo}
                   onChange={(e) => setActivo(e.target.checked)}
-                  className="size-4 cursor-pointer rounded accent-mining-900"
+                  className="size-4 cursor-pointer rounded accent-copper-500"
                 />
                 <span>Activo</span>
               </label>
@@ -170,7 +172,7 @@ export function ModalTipoDocumento({
             >
               Cancelar
             </Button>
-            <Button type="submit" className="flex-1" disabled={guardando}>
+            <Button type="submit" variant="copper" className="flex-1" disabled={guardando}>
               {guardando ? (
                 <Loader2
                   size={15}
@@ -185,6 +187,7 @@ export function ModalTipoDocumento({
             </Button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );
