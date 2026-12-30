@@ -14,4 +14,4 @@
 - [`superpowers/specs/`](./superpowers/specs/): documentos de diseño aprobados (Partes 2–5 y modernización del frontend en 5 etapas).
 - [`superpowers/plans/`](./superpowers/plans/): planes detallados de implementación paso a paso.
 
-En esta carpeta también se conservan los diagramas y capturas reales del sistema para la documentación final de tesis.
+En esta carpeta también se conservan los diagramas y capturas reales del sistema para la documentación final de tesis: ver [`capturas/README.md`](./capturas/README.md).
