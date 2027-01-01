@@ -95,17 +95,19 @@ export function ModalCargaDelegada({
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-border bg-card p-5 shadow-xl animate-fade-up sm:rounded-2xl">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-xl border border-border bg-card shadow-xl animate-fade-up sm:rounded-xl">
+        <div className="h-1 w-full bg-copper-500" aria-hidden="true" />
+        <div className="p-5">
         <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
           <div className="flex items-center gap-2.5">
             <div
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-mining-50 text-mining-900"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md border border-copper-400/35 bg-copper-50 text-copper-600"
               aria-hidden="true"
             >
               <FileUp size={17} strokeWidth={1.75} />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-foreground">
+              <h2 className="font-display text-base font-bold text-foreground">
                 Subir documento por RRHH
               </h2>
               <p className="text-xs text-muted-foreground">{tipo.nombre}</p>
@@ -134,7 +136,7 @@ export function ModalCargaDelegada({
                 type="checkbox"
                 checked={sinVencimiento}
                 onChange={(e) => setSinVencimiento(e.target.checked)}
-                className="size-4 cursor-pointer rounded accent-mining-900"
+                className="size-4 cursor-pointer rounded accent-copper-500"
               />
               <span>Documento sin fecha de vencimiento</span>
             </label>
@@ -173,7 +175,7 @@ export function ModalCargaDelegada({
                   className="border-0 bg-transparent p-0 shadow-none"
                 />
                 {archivo && (
-                  <p className="mt-2 truncate text-xs font-medium text-mining-800">
+                  <p className="mt-2 truncate font-mono text-xs font-medium text-copper-700">
                     Seleccionado: {archivo.name} ({Math.ceil(archivo.size / 1024)} KB)
                   </p>
                 )}
@@ -208,7 +210,7 @@ export function ModalCargaDelegada({
               >
                 Cancelar
               </Button>
-              <Button type="submit" className="flex-1">
+              <Button type="submit" variant="copper" className="flex-1">
                 Revisar y confirmar
               </Button>
             </div>
@@ -254,6 +256,7 @@ export function ModalCargaDelegada({
               </Button>
               <Button
                 type="button"
+                variant="copper"
                 className="flex-1"
                 disabled={enviando}
                 onClick={() => void confirmar()}
@@ -273,6 +276,7 @@ export function ModalCargaDelegada({
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );
